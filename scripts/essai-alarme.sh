@@ -30,6 +30,7 @@ echec() {
   echo "ÉCHEC : $*" >&2
   photo echec || true
   adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
+  adb shell dumpsys audio | grep -E 'state:|usage=' | tail -15 >&2 || true
   adb logcat -d -t 300 '*:W' | tail -80 >&2
   exit 1
 }
@@ -67,7 +68,7 @@ contient() { grep -qE "$1" <<< "$2"; }
 sonne() { contient 'isForeground=true' "$(adb shell dumpsys activity services "$app")"; }
 silencieux() { ! sonne; }
 alarme_visible() { contient 'ResumedActivity.*AlarmActivity' "$(adb shell dumpsys activity activities)"; }
-joue() { contient 'USAGE_ALARM.*state:started|state:started.*USAGE_ALARM' "$(adb shell dumpsys audio)"; }
+joue() { contient 'state:started.*usage=(USAGE_ALARM|4) ' "$(adb shell dumpsys audio)"; }
 verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true|mShowingLockscreen=true|isStatusBarKeyguard=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
 
 en_veille() { [[ "$(adb shell dumpsys deviceidle get deep | tr -d '\r')" == IDLE ]]; }
@@ -84,7 +85,14 @@ regler_fuseau() {
   if depuis 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
   [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || echec "le fuseau $1 est refusé"
 }
-regler_heure() { adb shell "TZ=Europe/Paris date $1" > /dev/null; }
+# regler_heure <heure de Paris>. Transmise en temps universel : le vieil Android 8 se trompe parfois d'une heure avec l'heure d'été.
+regler_heure() {
+  local voulue reelle
+  voulue=$(TZ=Europe/Paris date -d "$1" +%s)
+  adb shell "date -u $(date -u -d "@$voulue" +%m%d%H%M%Y.%S)" > /dev/null
+  reelle=$(adb shell date +%s | tr -d '\r')
+  ((reelle >= voulue && reelle < voulue + 10)) || echec "l'heure n'est pas réglée"
+}
 
 dire "Installation"
 adb wait-for-device
@@ -93,7 +101,7 @@ passer_root
 adb shell settings put global auto_time 0
 regler_fuseau Europe/Paris
 # Deux heures avant l'alarme : à moins de trente minutes, Android refuse la veille prolongée.
-regler_heure 011411002027.00
+regler_heure '2027-01-14 11:00:00'
 adb install -r "$apk" > /dev/null
 if depuis 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
@@ -110,7 +118,7 @@ adb shell input keyevent SLEEP
 sleep 3
 endormir
 # Android sort lui-même de la veille un peu avant un réveil : l'état n'est donc plus vérifié ensuite.
-regler_heure 011412592027.40
+regler_heure '2027-01-14 12:59:40'
 attendre 90 "l'alarme de 13h n'a pas sonné" sonne
 attendre 30 "l'alarme ne s'affiche pas sur l'écran verrouillé" alarme_visible
 verrouille || echec "le téléphone n'était pas verrouillé"
@@ -127,7 +135,7 @@ passer_root
 if [[ "$(adb shell getprop ro.crypto.type | tr -d '\r')" == file ]]; then
   [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
 fi
-regler_heure 011415592027.40
+regler_heure '2027-01-14 15:59:40'
 attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
 attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
 sleep 3
@@ -140,7 +148,7 @@ attendre 30 "aucune alarme n'est programmée après la mise à jour" programmee
 dire "Téléphone passé à l'heure du Japon"
 regler_fuseau Asia/Tokyo
 sleep 5
-regler_heure 011418592027.40
+regler_heure '2027-01-14 18:59:40'
 sept_heures_du_soir="at='2027-01-14T19:00'"
 attendre 90 "l'alarme de 19h n'a pas sonné à l'heure du pays choisi" \
   vaut 1 "SELECT count(*) FROM alarm WHERE $sept_heures_du_soir AND rang - due < 60000"
@@ -148,11 +156,11 @@ attendre 20 "aucun son d'alarme à 19h" joue
 photo 4-alarme-apres-changement-de-fuseau
 
 dire "Personne ne répond"
-regler_heure 011419102027.30
+regler_heure '2027-01-14 19:10:30'
 attendre 60 "l'alarme ne revient pas dix minutes après" \
   vaut 1 "SELECT count(*) FROM dose NATURAL JOIN (SELECT at, due FROM alarm) WHERE $sept_heures_du_soir AND event='REMINDED' AND moment - due > 600000"
 attendre 20 "aucun son à la relance" joue
-regler_heure 011420002027.20
+regler_heure '2027-01-14 19:59:40'
 attendre 60 "la prise n'est pas notée oubliée après une heure" vaut MISSED "SELECT event FROM dose WHERE $sept_heures_du_soir"
 attendre 20 "l'alarme sonne encore après l'oubli" silencieux
 
