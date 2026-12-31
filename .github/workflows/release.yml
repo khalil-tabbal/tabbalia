@@ -15,6 +15,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Lire l'annonce dans le journal des versions
+        run: scripts/notes-version.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -40,4 +42,4 @@ jobs:
       - name: Créer le brouillon de version
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" tabbalia-*.apk --draft --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" tabbalia-*.apk --draft --title "Tabbalia ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"

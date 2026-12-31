@@ -22,8 +22,12 @@ L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
 
 1. Chaque fonctionnalité a son ticket.
 2. Une branche et une pull request par ticket, avec `Closes #numéro`.
-3. La CI (lint, tests, construction de l'APK) doit être verte avant de fusionner.
+3. Un changement visible ajoute sa ligne dans [CHANGELOG.md](CHANGELOG.md), sous « Non publié » (Ajouté, Modifié, Obsolète, Supprimé, Corrigé ou Sécurité). Un changement qui casse l'existant commence par « **Incompatible :** ».
+4. La CI (lint, tests, construction de l'APK) doit être verte avant de fusionner.
 
 ## Publier une version
 
-Un tag `vX.Y.Z` construit l'APK signé et crée un brouillon de version. Les secrets à définir dans le dépôt : `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+1. Dans `CHANGELOG.md`, renommer « Non publié » avec le numéro et la date (`## [X.Y.Z] - AAAA-MM-JJ`), adapter les liens du bas, puis remettre une section « Non publié » vide au-dessus.
+2. Poser le tag `vX.Y.Z` : il construit l'APK signé et crée un brouillon de version, avec le texte du journal comme annonce.
+
+Les secrets à définir dans le dépôt : `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
