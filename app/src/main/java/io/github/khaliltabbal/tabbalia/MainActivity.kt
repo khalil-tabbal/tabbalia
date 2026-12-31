@@ -5,16 +5,24 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleStartEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS }
+private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS, MUSIC }
 
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -30,7 +38,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TabbaliaTheme {
                 var page by rememberSaveable { mutableStateOf(Page.HOME) }
-                BackHandler(page != Page.HOME) { page = if (page == Page.COUNTRY || page == Page.THOUGHTS) Page.SETTINGS else Page.HOME }
+                BackHandler(page != Page.HOME) { page = if (page == Page.HISTORY || page == Page.SETTINGS) Page.HOME else Page.SETTINGS }
                 val state = rememberHomeState(reminders)
                 if (state.chosen == null || page == Page.COUNTRY) {
                     CountryScreen(
@@ -58,8 +66,13 @@ class MainActivity : ComponentActivity() {
                         },
                         onCountry = { page = Page.COUNTRY },
                         onThoughts = { page = Page.THOUGHTS },
+                        onMusic = { page = Page.MUSIC },
                         onBack = { page = Page.HOME },
                     )
+                    return@TabbaliaTheme
+                }
+                if (page == Page.MUSIC) {
+                    MusicPage(reminders.music, onBack = { page = Page.SETTINGS })
                     return@TabbaliaTheme
                 }
                 if (page == Page.THOUGHTS) {
@@ -119,4 +132,42 @@ class MainActivity : ComponentActivity() {
         // Une autorisation a pu changer dans les réglages du téléphone.
         reminders.schedule()
     }
+}
+
+@Composable
+private fun MusicPage(music: Music, onBack: () -> Unit) {
+    var chosen by remember { mutableStateOf(music.chosen()) }
+    var unreadable by remember { mutableStateOf(false) }
+    var playing by remember { mutableStateOf<Sound?>(null) }
+    val scope = rememberCoroutineScope()
+    val browse = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file != null) {
+            scope.launch {
+                unreadable = !withContext(Dispatchers.IO) { music.choose(file) }
+                chosen = music.chosen()
+            }
+        }
+    }
+    DisposableEffect(playing) {
+        val player = playing?.let(music::player)?.apply { start() }
+        onDispose { player?.release() }
+    }
+    // Pas de musique qui continue une fois l'application quittée.
+    LifecycleStartEffect(Unit) { onStopOrDispose { playing = null } }
+    MusicScreen(
+        chosen,
+        playing,
+        unreadable,
+        onPick = {
+            music.choose(it)
+            chosen = music.chosen()
+            unreadable = false
+        },
+        onListen = { playing = it },
+        onBrowse = {
+            playing = null
+            browse.launch(arrayOf("audio/*"))
+        },
+        onBack = onBack,
+    )
 }

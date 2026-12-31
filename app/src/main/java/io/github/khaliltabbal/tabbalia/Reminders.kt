@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 class Reminders(private val context: Context, private val phoneClock: () -> ZonedDateTime = ZonedDateTime::now) {
     private val store = DoseStore(context)
     val thoughts = Thoughts(context, store)
+    val music = Music(context, store)
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val versions = MutableStateFlow(0)
 
@@ -41,6 +42,7 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
                 is Headline.JustTaken -> thoughts.of(headline.dose.at)
                 is Headline.Waiting -> null
             },
+            sound = music.chosen(),
         )
     }
 

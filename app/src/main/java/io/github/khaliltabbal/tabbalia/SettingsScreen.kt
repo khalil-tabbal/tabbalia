@@ -52,6 +52,7 @@ fun SettingsScreen(
     onChange: (WeeklySchedule) -> Unit,
     onCountry: () -> Unit,
     onThoughts: () -> Unit,
+    onMusic: () -> Unit,
     onBack: () -> Unit,
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
@@ -97,6 +98,7 @@ fun SettingsScreen(
                 Palette.Blue,
                 onClick = onCountry,
             )
+            SecondaryButton(R.string.music, Palette.Blue, onClick = onMusic)
             SecondaryButton(R.string.thoughts, Palette.Blue, onClick = onThoughts)
         }
     }
