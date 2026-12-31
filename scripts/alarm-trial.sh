@@ -30,6 +30,7 @@ fail() {
   echo "FAILED: $*" >&2
   photo failure || true
   adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
+  adb shell dumpsys audio | grep -E 'state:|usage=' | tail -15 >&2 || true
   adb logcat -d -t 300 '*:W' | tail -80 >&2
   exit 1
 }
@@ -67,7 +68,7 @@ contains() { grep -qE "$1" <<< "$2"; }
 ringing() { contains 'isForeground=true' "$(adb shell dumpsys activity services "$app")"; }
 silent() { ! ringing; }
 alarm_visible() { contains 'ResumedActivity.*AlarmActivity' "$(adb shell dumpsys activity activities)"; }
-playing() { contains 'USAGE_ALARM.*state:started|state:started.*USAGE_ALARM' "$(adb shell dumpsys audio)"; }
+playing() { contains 'state:started.*usage=(USAGE_ALARM|4) ' "$(adb shell dumpsys audio)"; }
 locked() { contains 'KeyguardShowing=true|mDreamingLockscreen=true|mShowingLockscreen=true|isStatusBarKeyguard=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
 
 dozing() { [[ "$(adb shell dumpsys deviceidle get deep | tr -d '\r')" == IDLE ]]; }
@@ -84,7 +85,14 @@ set_time_zone() {
   if since 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
   [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || fail "time zone $1 is refused"
 }
-set_clock() { adb shell "TZ=Europe/Paris date $1" > /dev/null; }
+# set_clock <Paris time>. Sent as UTC: old Android 8 is sometimes one hour off because of summer time.
+set_clock() {
+  local wanted actual
+  wanted=$(TZ=Europe/Paris date -d "$1" +%s)
+  adb shell "date -u $(date -u -d "@$wanted" +%m%d%H%M%Y.%S)" > /dev/null
+  actual=$(adb shell date +%s | tr -d '\r')
+  ((actual >= wanted && actual < wanted + 10)) || fail "the clock is not set"
+}
 
 say "Installation"
 adb wait-for-device
@@ -93,7 +101,7 @@ become_root
 adb shell settings put global auto_time 0
 set_time_zone Europe/Paris
 # Two hours before the alarm: with less than thirty minutes left, Android refuses Doze.
-set_clock 011411002027.00
+set_clock '2027-01-14 11:00:00'
 adb install -r "$apk" > /dev/null
 if since 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
@@ -110,7 +118,7 @@ adb shell input keyevent SLEEP
 sleep 3
 enter_doze
 # Android leaves Doze by itself shortly before an alarm clock, so the state is not checked again.
-set_clock 011412592027.40
+set_clock '2027-01-14 12:59:40'
 wait_for 90 "the 13:00 alarm did not ring" ringing
 wait_for 30 "the alarm does not show on the locked screen" alarm_visible
 locked || fail "the phone was not locked"
@@ -127,7 +135,7 @@ become_root
 if [[ "$(adb shell getprop ro.crypto.type | tr -d '\r')" == file ]]; then
   [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || fail "the phone is already unlocked"
 fi
-set_clock 011415592027.40
+set_clock '2027-01-14 15:59:40'
 wait_for 90 "the 16:00 alarm did not ring after the reboot" ringing
 wait_for 30 "the alarm does not show before the PIN is entered" alarm_visible
 sleep 3
@@ -140,7 +148,7 @@ wait_for 30 "no alarm is scheduled after the update" scheduled
 say "Phone switched to Japan time"
 set_time_zone Asia/Tokyo
 sleep 5
-set_clock 011418592027.40
+set_clock '2027-01-14 18:59:40'
 evening_dose="at='2027-01-14T19:00'"
 wait_for 90 "the 19:00 alarm did not ring at the chosen country's time" \
   equals 1 "SELECT count(*) FROM alarm WHERE $evening_dose AND rang - due < 60000"
@@ -148,11 +156,11 @@ wait_for 20 "no alarm sound at 19:00" playing
 photo 4-alarm-after-time-zone-change
 
 say "Nobody answers"
-set_clock 011419102027.30
+set_clock '2027-01-14 19:10:30'
 wait_for 60 "the alarm does not come back ten minutes later" \
   equals 1 "SELECT count(*) FROM dose NATURAL JOIN (SELECT at, due FROM alarm) WHERE $evening_dose AND event='REMINDED' AND moment - due > 600000"
 wait_for 20 "no sound when the alarm comes back" playing
-set_clock 011420002027.20
+set_clock '2027-01-14 19:59:40'
 wait_for 60 "the dose is not marked as missed after an hour" equals MISSED "SELECT event FROM dose WHERE $evening_dose"
 wait_for 20 "the alarm still rings after the dose is missed" silent
 
