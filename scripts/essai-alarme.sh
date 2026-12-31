@@ -86,8 +86,6 @@ dire "Installation"
 adb wait-for-device
 attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
-# Un système lent à démarrer peut afficher « ne répond pas » par-dessus l'application.
-adb shell settings put global hide_error_dialogs 1
 # Sinon le réseau simulé remet le téléphone à l'heure de Londres.
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
