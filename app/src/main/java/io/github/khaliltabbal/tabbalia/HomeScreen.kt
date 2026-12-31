@@ -81,6 +81,8 @@ data class HomeState(
     /** Null tant que personne n'a choisi le pays. */
     val chosen: Place? = null,
     val clockAlert: ClockAlert? = null,
+    /** Pensée de la prise mise en avant. */
+    val thought: String? = null,
 )
 
 /** L'heure affichée par le téléphone n'est pas celle que suivent les rappels. */
@@ -219,6 +221,7 @@ private fun HeadlineCard(
                 val time = headline.dose.takenAt!!.asHour()
                 BigText(stringResource(R.string.taken_at, time), 34.sp)
                 NextDose(headline.next, state.now)
+                state.thought?.let { Thought(it) }
             }
             Spacer(Modifier.height(24.dp))
             SecondaryButton(R.string.undo, Color.White) { onUndo(headline.dose.at) }
@@ -267,6 +270,19 @@ fun TakeButton(textSize: TextUnit = 30.sp, minHeight: Dp = 124.dp, onClick: () -
 fun NextDose(next: ZonedDateTime?, now: ZonedDateTime) {
     val text = next?.let { stringResource(R.string.next_dose, it.asNext(now)) } ?: stringResource(R.string.no_reminder)
     Text(text, fontSize = 24.sp, lineHeight = 32.sp)
+}
+
+/** Pensée affichée après la confirmation, sur fond bleu. */
+@Composable
+fun Thought(text: String) {
+    Text(
+        text,
+        Modifier.padding(top = 14.dp),
+        color = Palette.Yellow,
+        fontSize = 26.sp,
+        lineHeight = 34.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
 }
 
 @Composable

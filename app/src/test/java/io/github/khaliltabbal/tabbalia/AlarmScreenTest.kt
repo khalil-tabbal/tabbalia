@@ -34,7 +34,7 @@ class AlarmScreenTest {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             TabbaliaTheme {
                 AlarmScreen(
-                    HomeState(now, headline, emptyList()),
+                    HomeState(now, headline, emptyList(), thought = "Les étoiles brillent aussi quand on ne les voit pas."),
                     onTake = { calls += "pris $it" },
                     onSnooze = { calls += "plus tard $it" },
                     onUndo = { calls += "annule $it" },
