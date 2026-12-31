@@ -48,4 +48,4 @@ Les types courants sont `feat` (nouveauté), `fix` (correction), `docs`, `test`,
 1. Dans `CHANGELOG.md`, renommer « Non publié » avec le numéro et la date (`## [X.Y.Z] - AAAA-MM-JJ`), adapter les liens du bas, puis remettre une section « Non publié » vide au-dessus.
 2. Poser le tag `vX.Y.Z` : il construit l'APK signé et crée un brouillon de version, avec le texte du journal comme annonce.
 
-Les secrets à définir dans le dépôt : `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+La clé de signature se trouve dans l'environnement `release` du dépôt, que le propriétaire valide à la main : voir [docs/signing-key.fr.md](docs/signing-key.fr.md).
