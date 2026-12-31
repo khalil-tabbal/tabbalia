@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -30,5 +31,8 @@ class SplashTest {
         }
         assertEquals(Color.parseColor("#1747B5"), image.getPixel(10, 10))
         assertEquals(Color.parseColor("#FFC531"), image.getPixel(390, 844 - 110))
+        // La version, sous le nom : cadre de 80 dp posé à 60 dp du bas, texte entre 60 et 76 dp dans ce cadre.
+        val top = image.height - (60 + 80 - 60) * 2
+        assertTrue((top until top + 32).any { y -> (190 until 590).any { x -> image.getPixel(x, y) == Color.WHITE } })
     }
 }

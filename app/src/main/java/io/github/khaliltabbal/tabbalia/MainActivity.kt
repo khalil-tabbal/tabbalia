@@ -59,6 +59,7 @@ class MainActivity : ComponentActivity() {
                         schedule,
                         today = remember { state.now.dayOfWeek },
                         country = state.country,
+                        version = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
                         onChange = {
                             schedule = it
                             reminders.saveSchedule(it)

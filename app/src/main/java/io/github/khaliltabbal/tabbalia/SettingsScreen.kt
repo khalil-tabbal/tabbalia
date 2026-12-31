@@ -49,6 +49,7 @@ fun SettingsScreen(
     schedule: WeeklySchedule,
     today: DayOfWeek,
     country: String?,
+    version: String,
     onChange: (WeeklySchedule) -> Unit,
     onCountry: () -> Unit,
     onThoughts: () -> Unit,
@@ -100,6 +101,12 @@ fun SettingsScreen(
             )
             SecondaryButton(R.string.music, Palette.Blue, onClick = onMusic)
             SecondaryButton(R.string.thoughts, Palette.Blue, onClick = onThoughts)
+            Text(
+                stringResource(R.string.version, version),
+                Modifier.fillMaxWidth(),
+                fontSize = 18.sp,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
