@@ -47,6 +47,15 @@ fun AlarmScreen(
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
+                state.sound?.label()?.let {
+                    Text(
+                        stringResource(R.string.music_is, it),
+                        Modifier.padding(top = 10.dp),
+                        fontSize = 20.sp,
+                        lineHeight = 26.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             state.thought?.let {
                 Surface(Modifier.fillMaxWidth().padding(vertical = 18.dp), RoundedCornerShape(20.dp), Color.White, Palette.Ink) {

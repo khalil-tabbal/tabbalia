@@ -83,6 +83,8 @@ data class HomeState(
     val clockAlert: ClockAlert? = null,
     /** Pensée de la prise mise en avant. */
     val thought: String? = null,
+    /** Musique de l'alarme. */
+    val sound: Sound? = null,
 )
 
 /** L'heure affichée par le téléphone n'est pas celle que suivent les rappels. */

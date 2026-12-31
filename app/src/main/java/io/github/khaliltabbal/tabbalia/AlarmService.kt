@@ -4,8 +4,6 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
-import android.media.AudioManager
 import android.media.MediaPlayer
 import android.os.Handler
 import android.os.IBinder
@@ -60,20 +58,27 @@ class AlarmService : Service() {
     }
 
     private fun play() {
-        val session = getSystemService(AudioManager::class.java).generateAudioSessionId()
-        // Le son vient de l'application : la sonnerie du téléphone peut être illisible avant déverrouillage.
-        player = MediaPlayer.create(this, R.raw.chime, ALARM, session)?.apply {
-            isLooping = true
+        start(reminders.music.player())
+        handler.post(louder)
+    }
+
+    private fun start(sound: MediaPlayer?) {
+        player?.release()
+        player = sound?.apply {
             setVolume(MIN_VOLUME, MIN_VOLUME)
+            // Lecture interrompue par une erreur : finir avec la sonnerie simple.
+            setOnErrorListener { _, _, _ ->
+                start(reminders.music.player(Sound.Included(Tune.CHIME)))
+                true
+            }
             start()
         }
-        handler.post(louder)
     }
 
     @Suppress("DEPRECATION") // L'équivalent récent n'existe pas sur Android 8 à 12.
     private fun vibrate() {
         val pattern = VibrationEffect.createWaveform(longArrayOf(0, 600, 900), 0)
-        getSystemService(Vibrator::class.java).vibrate(pattern, ALARM)
+        getSystemService(Vibrator::class.java).vibrate(pattern, Music.ALARM)
     }
 
     private fun silence() {
@@ -87,11 +92,6 @@ class AlarmService : Service() {
         private const val RING_MS = 3 * 60_000L
         private const val RAMP_MS = 30_000L
         private const val MIN_VOLUME = 0.2f
-
-        private val ALARM: AudioAttributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-            .build()
 
         fun ring(context: Context, dose: LocalDateTime) {
             context.startForegroundService(

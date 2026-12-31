@@ -72,4 +72,19 @@
     <string name="thought_add">Ajouter cette phrase</string>
     <string name="thought_remove">Retirer</string>
     <string name="thought_remove_this">Retirer\u00A0: %1$s</string>
+    <string name="music">Musique</string>
+    <string name="music_is">Musique\u00A0: %1$s</string>
+    <string name="tune_winter">L’Hiver, largo</string>
+    <string name="tune_gymnopedie">Gymnopédie n°\u00A01</string>
+    <string name="tune_chime">Sonnerie simple</string>
+    <string name="vivaldi" translatable="false">Vivaldi</string>
+    <string name="satie" translatable="false">Satie</string>
+    <string name="no_music">Sans musique</string>
+    <string name="own_music">Votre musique</string>
+    <string name="listen">Écouter</string>
+    <string name="stop">Arrêter</string>
+    <string name="browse">Choisir dans le téléphone</string>
+    <string name="unreadable">Ce fichier ne peut pas servir d’alarme. Choisissez-en un autre.</string>
+    <string name="music_ramp">Pendant l’alarme, le son commence doucement puis monte en trente secondes.</string>
+    <string name="credits"><![CDATA[Enregistrements, raccourcis et égalisés\u00A0:<br>• <a href="https://commons.wikimedia.org/wiki/File:11_-_Vivaldi_Winter_mvt_2_Largo_-_John_Harrison_violin.ogg">Vivaldi</a>, John Harrison (violon), Robert Turizziani (direction), Wichita State University Chamber Players, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a><br>• <a href="https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg">Satie</a>, Robin Alciatore (piano), Musopen, domaine public]]></string>
 </resources>
