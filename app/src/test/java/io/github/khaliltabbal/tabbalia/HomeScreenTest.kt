@@ -1,0 +1,90 @@
+package io.github.khaliltabbal.tabbalia
+
+import android.graphics.Bitmap
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import java.io.File
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w390dp-h844dp-xhdpi")
+class HomeScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private var now by mutableStateOf(ZonedDateTime.of(2027, 1, 14, 13, 2, 0, 0, ZoneId.of("Europe/Paris")))
+    private var taken by mutableStateOf(mapOf<LocalDateTime, Instant>())
+
+    private fun show(fontScale: Float = 1f) = compose.setContent {
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            TabbaliaTheme {
+                val book = DoseBook(WeeklySchedule.DEFAULT, taken, Instant.EPOCH)
+                HomeScreen(
+                    HomeState(now, book.headline(now), book.dosesOn(now.toLocalDate(), now)),
+                    onTake = { taken = taken + (it to now.toInstant()) },
+                    onUndo = { taken = taken - it },
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `un seul appui confirme et l'annulation revient en arriere`() {
+        show()
+        capture("accueil-a-prendre")
+        compose.onNodeWithText("J’ai pris mon médicament").performClick()
+        compose.onNodeWithText("C’est noté, pris à\u00A013h02").assertIsDisplayed()
+        compose.onNodeWithText("Prochain médicament\u00A0: 16h").assertIsDisplayed()
+        capture("accueil-pris")
+        compose.onNodeWithText("Annuler, je me suis trompé").performClick()
+        compose.onNodeWithText("J’ai pris mon médicament").assertIsDisplayed()
+    }
+
+    @Test
+    fun `hors des heures de prise il n'y a rien a confirmer`() {
+        now = now.withHour(15)
+        show()
+        compose.onNodeWithText("Rien à prendre maintenant").assertIsDisplayed()
+        compose.onNodeWithText("J’ai pris mon médicament").assertDoesNotExist()
+        capture("accueil-attente")
+    }
+
+    @Test
+    fun `tout reste atteignable avec la plus grande taille de texte`() {
+        show(fontScale = 2f)
+        capture("accueil-grand-texte")
+        compose.onNodeWithText("J’ai pris mon médicament").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("22h").performScrollTo().assertIsDisplayed()
+        capture("accueil-grand-texte-bas")
+    }
+
+    /** Images dans app/build/captures, pour comparer l'écran à la maquette. */
+    private fun capture(name: String) {
+        val file = File("build/captures/$name.png").apply { parentFile!!.mkdirs() }
+        file.outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+}

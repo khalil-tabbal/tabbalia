@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Tabbalia</string>
-    <string name="next_reminder">Prochain rappel</string>
+    <string name="app_name" translatable="false">Tabbalia</string>
+    <string name="time_for_medicine">C’est l’heure de votre médicament</string>
+    <string name="take">J’ai pris mon médicament</string>
+    <string name="taken_at">C’est noté, pris à\u00A0%1$s</string>
+    <string name="undo">Annuler, je me suis trompé</string>
+    <string name="nothing_now">Rien à prendre maintenant</string>
+    <string name="next_dose">Prochain médicament\u00A0: %1$s</string>
+    <string name="no_reminder">Aucun rappel n’est réglé</string>
+    <string name="status_taken">Pris</string>
+    <string name="status_missed">Oublié</string>
+    <string name="status_due">À prendre</string>
+    <string name="status_later">Plus tard</string>
+    <string name="status_unknown">Passé</string>
 </resources>
