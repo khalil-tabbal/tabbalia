@@ -1,0 +1,11 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+# Clés et secrets : jamais dans le dépôt
+*.jks
+*.keystore
+.env

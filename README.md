@@ -1,2 +1,25 @@
-# tabbalia
-Rappels de médicaments simples, sans compte
+# Tabbalia
+
+Application Android de rappels de médicaments, pensée pour les personnes âgées : de gros boutons, un seul appui pour confirmer une prise, aucun compte.
+
+> Tabbalia aide à ne pas oublier. Elle ne remplace pas l'avis d'un médecin ou d'un pharmacien.
+
+## Construire l'application
+
+Il faut un JDK 21 et le SDK Android (API 37.2).
+
+```bash
+./gradlew lintDebug testDebugUnitTest assembleDebug
+```
+
+L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
+
+## Contribuer
+
+1. Chaque fonctionnalité a son ticket.
+2. Une branche et une pull request par ticket, avec `Closes #numéro`.
+3. La CI (lint, tests, construction de l'APK) doit être verte avant de fusionner.
+
+## Publier une version
+
+Un tag `vX.Y.Z` construit l'APK signé et crée un brouillon de version. Les secrets à définir dans le dépôt : `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
