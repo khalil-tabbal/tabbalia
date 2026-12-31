@@ -7,6 +7,9 @@
     <string name="undo">Annuler, je me suis trompé</string>
     <string name="nothing_now">Rien à prendre maintenant</string>
     <string name="next_dose">Prochain médicament\u00A0: %1$s</string>
+    <string name="tomorrow_at">demain à\u00A0%1$s</string>
+    <string name="day_at">%1$s à\u00A0%2$s</string>
+    <string name="week_range">Du %1$s au %2$s</string>
     <string name="no_reminder">Aucun rappel n’est réglé</string>
     <string name="status_taken">Pris</string>
     <string name="status_missed">Oublié</string>

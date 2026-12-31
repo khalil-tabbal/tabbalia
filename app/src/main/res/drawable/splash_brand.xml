@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Le nom et, dessous, le numéro de version dessiné à la construction de l'application. -->
+<!-- The name and, below it, the version number drawn when the app is built. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/splash_name" />
     <item android:drawable="@drawable/splash_version" />

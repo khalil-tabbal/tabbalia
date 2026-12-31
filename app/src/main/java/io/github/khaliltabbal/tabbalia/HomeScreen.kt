@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -54,7 +55,7 @@ import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** État affiché, relu chaque minute, après chaque confirmation et au retour dans l'application. */
+/** Displayed state, reread every minute, after each confirmation and when returning to the app. */
 @Composable
 fun rememberHomeState(reminders: Reminders): HomeState {
     var state by remember { mutableStateOf(reminders.home()) }
@@ -78,21 +79,21 @@ data class HomeState(
     val headline: Headline,
     val today: List<Dose>,
     val country: String? = null,
-    /** Null tant que personne n'a choisi le pays. */
+    /** Null until someone chooses the country. */
     val chosen: Place? = null,
     val clockAlert: ClockAlert? = null,
-    /** Pensée de la prise mise en avant. */
+    /** Thought for the highlighted dose. */
     val thought: String? = null,
-    /** Musique de l'alarme. */
+    /** Alarm music. */
     val sound: Sound? = null,
 )
 
-/** L'heure affichée par le téléphone n'est pas celle que suivent les rappels. */
+/** The time shown by the phone is not the one the reminders follow. */
 sealed interface ClockAlert {
-    /** Le téléphone est passé à l'heure de [place]. */
+    /** The phone switched to the time of [place]. */
     data class Travel(val place: Place, val shown: LocalTime) : ClockAlert
 
-    /** Le téléphone se trompe d'heure pour son propre pays. */
+    /** The phone shows the wrong time for its own country. */
     data class WrongHour(val shown: LocalTime) : ClockAlert
 }
 
@@ -110,7 +111,7 @@ fun HomeScreen(
 ) {
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.safeDrawingPadding()) {
-            // Remplit l'écran quand la place suffit, défile quand le texte est très agrandi.
+            // Fills the screen when there is room, scrolls when text is very large.
             Column(
                 Modifier
                     .verticalScroll(rememberScrollState())
@@ -146,7 +147,7 @@ private fun Navigation(onHistory: () -> Unit, onSettings: () -> Unit) {
     }
 }
 
-/** Un rappel qui ne peut pas sonner est le pire défaut : le dire avant tout le reste. */
+/** A reminder that cannot ring is the worst failure: say it before anything else. */
 @Composable
 private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
     Notice(stringResource(problem.message)) { NoticeButton(stringResource(R.string.fix), onFix) }
@@ -270,11 +271,11 @@ fun TakeButton(textSize: TextUnit = 30.sp, minHeight: Dp = 124.dp, onClick: () -
 
 @Composable
 fun NextDose(next: ZonedDateTime?, now: ZonedDateTime) {
-    val text = next?.let { stringResource(R.string.next_dose, it.asNext(now)) } ?: stringResource(R.string.no_reminder)
+    val text = next?.let { stringResource(R.string.next_dose, it.asNext(LocalResources.current, now)) } ?: stringResource(R.string.no_reminder)
     Text(text, fontSize = 24.sp, lineHeight = 32.sp)
 }
 
-/** Pensée affichée après la confirmation, sur fond bleu. */
+/** Thought shown after confirming, on blue. */
 @Composable
 fun Thought(text: String) {
     Text(
@@ -297,7 +298,7 @@ private fun Card(background: Color, content: Color, modifier: Modifier, body: @C
     }
 }
 
-/** Trois prises par ligne, deux quand la place manque : « À prendre » doit tenir en entier. */
+/** Three doses per row, two when space is tight: the longest status must fit whole. */
 @Composable
 private fun DayGrid(doses: List<Dose>) {
     val perRow = if (isCramped()) 2 else 3
@@ -314,7 +315,7 @@ private fun DayGrid(doses: List<Dose>) {
     }
 }
 
-/** Fond, texte et mot d'une prise. */
+/** Background, text and word for a dose. */
 fun DoseStatus.look(): Triple<Color, Color, Int> = when (this) {
     DoseStatus.TAKEN -> Triple(Palette.Blue, Color.White, R.string.status_taken)
     DoseStatus.MISSED -> Triple(Palette.Yellow, Palette.Ink, R.string.status_missed)
@@ -359,7 +360,7 @@ fun ButtonText(text: String, size: TextUnit, weight: FontWeight) {
     Text(text, fontSize = size, lineHeight = size * 1.2f, fontWeight = weight, textAlign = TextAlign.Center)
 }
 
-/** En-tête des écrans ouverts depuis l'accueil. */
+/** Header of the screens opened from the home screen. */
 @Composable
 fun ScreenTitle(title: Int, onBack: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -368,7 +369,7 @@ fun ScreenTitle(title: Int, onBack: () -> Unit) {
     }
 }
 
-/** Bouton blanc bordé de bleu, plein quand il est choisi. */
+/** White button with a blue border, filled when selected. */
 @Composable
 fun Choice(
     text: String,
@@ -395,13 +396,13 @@ fun Choice(
     }
 }
 
-/** Un texte court dans une case étroite ne grandit que jusqu'à [scale] fois sa taille. */
+/** Short text in a narrow cell only grows up to [scale] times its size. */
 @Composable
 fun TextUnit.atMost(scale: Float): TextUnit = this * minOf(1f, scale / LocalDensity.current.fontScale)
 
 /**
- * Vrai si l'écran est trop étroit pour la taille de texte choisie. Un téléphone de 360 dp au texte
- * à peine agrandi, réglage courant chez Samsung, est déjà concerné.
+ * True when the screen is too narrow for the chosen text size. A 360 dp phone with slightly
+ * enlarged text, a common Samsung setting, is already affected.
  */
 @Composable
 fun isCramped(comfortableWidth: Int = 345): Boolean {

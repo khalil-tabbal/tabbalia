@@ -30,7 +30,7 @@ class HistoryScreenTest {
     private val now = ZonedDateTime.of(2027, 1, 14, 13, 0, 0, 0, ZoneId.of("GMT"))
     private val start = LocalDate.of(2026, 12, 30)
 
-    /** Comme dans la maquette : un oubli les 5, 9 et 12 janvier, tout le reste est pris. */
+    /** As in the mockup: one missed dose on January 5, 9 and 12, everything else taken. */
     private val book = DoseBook(
         WeeklySchedule.DEFAULT,
         generateSequence(start) { it.plusDays(1) }.takeWhile { it <= now.toLocalDate() }
@@ -61,20 +61,20 @@ class HistoryScreenTest {
     private fun tap(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
 
     @Test
-    fun `le jour dit ce qui est pris et a quelle heure`() {
+    fun `the day tells what was taken and when`() {
         show()
         compose.onNodeWithText("Jeudi 14 janvier").assertIsDisplayed()
         compose.onNodeWithText("Pris à\u00A07h04").assertIsDisplayed()
         compose.onNodeWithText("Suivant").assertIsNotEnabled()
-        compose.capture("historique-jour")
+        compose.capture("history-day")
     }
 
     @Test
-    fun `toucher un jour de la semaine ouvre son detail`() {
+    fun `tapping a day of the week opens its details`() {
         show()
         tap("Semaine")
         compose.onNodeWithText("Du 11 au 17 janvier").assertIsDisplayed()
-        compose.capture("historique-semaine")
+        compose.capture("history-week")
         compose.onNodeWithContentDescription("Vendredi 15 janvier, à venir").assertIsNotEnabled()
         compose.onNodeWithContentDescription("Mardi 12 janvier, 1 oubli").performClick()
         compose.onNodeWithText("Mardi 12 janvier").assertIsDisplayed()
@@ -82,10 +82,10 @@ class HistoryScreenTest {
     }
 
     @Test
-    fun `le mois precedent reste consultable jusqu'au premier jour note`() {
+    fun `the previous month can be browsed back to the first recorded day`() {
         show()
         tap("Mois")
-        compose.capture("historique-mois")
+        compose.capture("history-month")
         compose.onNodeWithContentDescription("Samedi 9 janvier, 1 oubli").assertIsDisplayed()
         tap("Précédent")
         compose.onNodeWithText("Décembre 2026").assertIsDisplayed()
@@ -95,24 +95,24 @@ class HistoryScreenTest {
     }
 
     @Test
-    fun `tout reste lisible avec la plus grande taille de texte`() {
+    fun `everything stays readable at the largest text size`() {
         show(fontScale = 2f)
-        compose.capture("historique-jour-grand-texte")
+        compose.capture("history-day-large-text")
         tap("Semaine")
-        compose.capture("historique-semaine-grand-texte")
+        compose.capture("history-week-large-text")
         tap("Mois")
-        compose.capture("historique-mois-grand-texte")
+        compose.capture("history-month-large-text")
         compose.onNodeWithText("Précédent").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     @Config(qualifiers = "w360dp-h772dp-xxhdpi")
-    fun `un telephone etroit au texte un peu agrandi reste lisible`() {
+    fun `a narrow phone with slightly larger text stays readable`() {
         show(fontScale = 1.1f)
         tap("Semaine")
-        compose.capture("etroit-semaine")
+        compose.capture("narrow-week")
         tap("Mois")
-        compose.capture("etroit-mois")
+        compose.capture("narrow-month")
         compose.onNodeWithText("Précédent").performScrollTo().assertIsDisplayed()
     }
 }

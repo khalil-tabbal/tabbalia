@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Point d'entrée unique pour confirmer, repousser ou faire sonner une prise. Chaque changement
- * reprogramme le prochain réveil du téléphone : il n'y en a jamais qu'un seul.
+ * Single entry point to confirm, snooze or ring a dose. Every change reschedules the phone's
+ * next alarm: there is never more than one.
  */
 class Reminders(private val context: Context, private val phoneClock: () -> ZonedDateTime = ZonedDateTime::now) {
     private val store = DoseStore(context)
@@ -24,7 +24,7 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val versions = MutableStateFlow(0)
 
-    /** Change après chaque événement, même venu d'une notification : les écrans se relisent. */
+    /** Changes after every event, even from a notification: screens then reread their data. */
     val changes: StateFlow<Int> = versions
 
     fun home(): HomeState {
@@ -47,14 +47,14 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
         )
     }
 
-    /** Pays choisi, ou celui du téléphone tant que personne n'a répondu. */
+    /** Chosen country, or the phone's until someone answers. */
     private fun place(): Place = chosenPlace() ?: phonePlace()
 
     private fun chosenPlace(): Place? = store.setting(PLACE)?.let(::Place)
 
     fun phonePlace() = Place(phoneClock().zone.id)
 
-    /** Les prises déjà notées restent telles quelles ; celles que le changement saute sonnent aussitôt. */
+    /** Recorded doses stay as they are; those skipped by the change ring at once. */
     fun choosePlace(place: Place) {
         val before = clock()
         val book = book(before)
@@ -68,12 +68,12 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
         }
     }
 
-    /** « Non, je n'ai pas bougé » : ne plus poser la question pour ce pays-là. */
+    /** "No, I have not moved": stop asking for that country. */
     fun stayHere() = change { store.saveSettings(STAY to phonePlace().id) }
 
-    /** Le téléphone a changé de fuseau. Rend vrai s'il faut demander à la personne si elle a voyagé. */
+    /** The phone changed time zone. Returns true when the person should be asked if they travelled. */
     fun onPhoneZoneChanged(): Boolean {
-        // De retour au pays, la question pourra se poser de nouveau au prochain voyage.
+        // Back home, the question may be asked again on the next trip.
         change { if (store.setting(STAY) != phonePlace().id) store.saveSettings(STAY to "") }
         return chosenPlace() != null && clockAlert(clock()) is ClockAlert.Travel
     }
@@ -93,14 +93,14 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
 
     private fun clock(): ZonedDateTime = phoneClock().withZoneSameInstant(place().zone)
 
-    /** Du jour [from] au jour [to] compris. */
+    /** From the day [from] to the day [to], inclusive. */
     fun history(from: LocalDate, to: LocalDate): List<HistoryDay> {
         val now = clock()
         val book = book(now, from)
         return generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }.map { book.historyOf(it, now) }.toList()
     }
 
-    /** Premier jour qui a quelque chose à montrer. */
+    /** First day with something to show. */
     fun historyStart(): LocalDate {
         val tracked = store.trackedSince().atZone(clock().zone).toLocalDate()
         return minOf(tracked, store.firstDay() ?: tracked)
@@ -109,7 +109,7 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     fun take(at: LocalDateTime) {
         val now = clock()
         val book = book(now)
-        // Confirmée depuis l'accueil alors que l'alarme aurait déjà dû sonner.
+        // Confirmed from the home screen although the alarm should have rung by then.
         val due = book.awaited(now).find { it.at == at }?.let { book.dueTime(at, now) }
         if (due != null && now.toInstant() >= due + RING_TOLERANCE) store.logAlarm(AlarmEntry(at, due, rang = null))
         change { store.record(at, DoseEvent.TAKEN, now.toInstant(), now.offset) }
@@ -123,7 +123,7 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
 
     fun saveSchedule(schedule: WeeklySchedule) {
         val now = clock()
-        // Les oublis des anciens horaires sont notés avant de passer aux nouveaux.
+        // Missed doses of the old schedule are recorded before moving to the new one.
         val book = book(now)
         change {
             noteMissed(book, now)
@@ -131,7 +131,7 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
         }
     }
 
-    /** Le réveil vient de se déclencher : note les oublis et rend la prise pour laquelle sonner. */
+    /** The alarm just fired: records missed doses and returns the dose to ring for. */
     fun onAlarm(): LocalDateTime? {
         val now = clock()
         val book = book(now)
@@ -143,23 +143,23 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
         return toRing.firstOrNull()
     }
 
-    /** Une prise oubliée sans avoir sonné laisse une trace dans le journal des alarmes. */
+    /** A dose missed without ringing leaves a trace in the alarm log. */
     private fun noteMissed(book: DoseBook, now: ZonedDateTime) = book.agenda(now).newlyMissed.forEach {
         store.record(it, DoseEvent.MISSED, now.toInstant())
         store.logAlarm(AlarmEntry(it, book.dueTime(it, now), rang = null))
     }
 
-    /** Le téléphone sonne vraiment : à appeler une fois le son lancé, pas quand l'alarme est demandée. */
+    /** The phone is really ringing: call it once the sound has started, not when the alarm is requested. */
     fun onRinging() {
         val now = clock()
         val book = book(now)
         book.awaited(now).forEach { store.logAlarm(AlarmEntry(it.at, book.dueTime(it.at, now), now.toInstant())) }
     }
 
-    /** Alarmes des trente derniers jours, la plus récente en premier. */
+    /** Alarms of the last thirty days, latest first. */
     fun alarmLog(): List<AlarmEntry> = store.alarmLog(clock().toLocalDate().minusDays(30))
 
-    /** À rappeler dès que l'horloge, les horaires ou le téléphone lui-même ont changé. */
+    /** Call it whenever the clock, the schedule or the phone itself has changed. */
     fun schedule() {
         val now = clock()
         val wake = PendingIntent.getBroadcast(
@@ -173,10 +173,10 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
             alarms.cancel(wake)
             return
         }
-        // Rappel échu pendant que le téléphone était éteint : sonner tout de suite.
+        // Reminder due while the phone was off: ring right away.
         val time = maxOf(next, now.toInstant().plusSeconds(1)).toEpochMilli()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
-            // Le seul réveil qu'Android ne retarde jamais, même en veille prolongée.
+            // The only alarm Android never delays, even in Doze.
             alarms.setAlarmClock(AlarmManager.AlarmClockInfo(time, openApp(context)), wake)
         } else {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, wake)
@@ -201,7 +201,7 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     }
 
     companion object {
-        /** Laisse à l'alarme le temps de démarrer. */
+        /** Gives the alarm time to start. */
         private val RING_TOLERANCE = Duration.ofMinutes(1)
 
         private const val PLACE = "place"

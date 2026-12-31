@@ -44,17 +44,17 @@ class CountryScreenTest {
     }
 
     @Test
-    fun `au premier lancement il faut repondre`() {
+    fun `the first launch requires an answer`() {
         show(chosen = null)
         compose.onNodeWithText("Retour").assertDoesNotExist()
         compose.onNodeWithText("14h02").assertIsDisplayed()
-        compose.capture("pays-premier-lancement")
+        compose.capture("country-first-launch")
         tap("Maroc")
         assertEquals(Place.MOROCCO_PLACE, picked)
     }
 
     @Test
-    fun `un autre pays se choisit dans la liste`() {
+    fun `another country is picked from the list`() {
         show(chosen = Place.MOROCCO_PLACE)
         tap("Autre pays")
         tap("Belgique")
@@ -62,12 +62,12 @@ class CountryScreenTest {
     }
 
     @Test
-    fun `un pays a plusieurs heures demande la ville`() {
+    fun `a country with several time zones asks for the city`() {
         show(chosen = Place.MOROCCO_PLACE, fontScale = 1.3f)
-        compose.capture("pays-reglages")
+        compose.capture("country-settings")
         tap("Autre pays")
         tap("Canada")
-        compose.capture("pays-villes")
+        compose.capture("country-cities")
         tap("Toronto")
         assertEquals("America/Toronto", picked?.id)
     }

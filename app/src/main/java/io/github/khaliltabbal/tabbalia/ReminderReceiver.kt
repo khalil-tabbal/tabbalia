@@ -6,8 +6,8 @@ import android.content.Intent
 import java.time.LocalDateTime
 
 /**
- * Reçoit le réveil programmé, les boutons de la notification, et les événements du téléphone qui
- * effacent ou décalent les réveils : redémarrage, mise à jour, changement d'heure ou de pays.
+ * Receives the scheduled alarm, the notification buttons, and the phone events that erase or
+ * shift alarms: reboot, update, change of time or country.
  */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

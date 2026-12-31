@@ -1,20 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Sonner à l'heure exacte. La première autorisation concerne Android 12, la seconde les suivants. -->
+    <!-- Ring at the exact time. The first permission is for Android 12, the second for later versions. -->
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Afficher l'alarme par-dessus l'écran verrouillé. -->
+    <!-- Show the alarm over the lock screen. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-    <!-- Continuer à sonner et vibrer application fermée. -->
+    <!-- Keep ringing and vibrating while the app is closed. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
-    <!-- Données de santé : pas de copie automatique vers le cloud. -->
+    <!-- Health data: no automatic copy to the cloud. -->
     <application
         android:name=".TabbaliaApp"
         android:allowBackup="false"
@@ -33,8 +33,8 @@
             </intent-filter>
         </activity>
 
-        <!-- directBootAware : l'alarme du matin sonne même si le téléphone a redémarré dans la nuit
-             et que personne n'a encore saisi le code. -->
+        <!-- directBootAware: the morning alarm rings even if the phone rebooted overnight and
+             nobody has entered the PIN yet. -->
         <activity
             android:name=".AlarmActivity"
             android:directBootAware="true"

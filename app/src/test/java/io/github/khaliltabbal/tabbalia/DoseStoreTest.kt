@@ -26,7 +26,7 @@ class DoseStoreTest {
     fun close() = store.close()
 
     @Test
-    fun `une prise survit a la fermeture de l'application`() {
+    fun `a dose survives closing the app`() {
         store.record(lunch, TAKEN, now)
         store.close()
         val reopened = DoseStore(context)
@@ -35,7 +35,7 @@ class DoseStoreTest {
     }
 
     @Test
-    fun `une prise confirmee garde la premiere heure`() {
+    fun `a confirmed dose keeps its first time`() {
         store.record(lunch, REMINDED, now.minusSeconds(120))
         store.record(lunch, TAKEN, now)
         store.record(lunch, TAKEN, now.plusSeconds(30))
@@ -44,27 +44,27 @@ class DoseStoreTest {
     }
 
     @Test
-    fun `une confirmation annulee redevient a confirmer`() {
+    fun `an undone confirmation can be confirmed again`() {
         store.record(lunch, TAKEN, now)
         store.undo(lunch, now.plusSeconds(5))
         assertEquals(mapOf(lunch to DoseRecord(REMINDED, now.plusSeconds(5))), store.records(day))
     }
 
     @Test
-    fun `les jours precedents ne sont pas lus`() {
+    fun `previous days are not read`() {
         listOf(13L, 14L, 15L).forEach { store.record(lunch.plusDays(it - 14), TAKEN, now) }
         assertEquals(setOf(lunch, lunch.plusDays(1)), store.records(day).keys)
     }
 
     @Test
-    fun `l'historique commence a la plus ancienne prise notee`() {
+    fun `the history starts at the oldest recorded dose`() {
         assertEquals(null, store.firstDay())
         listOf(0L, -40L, -3L).forEach { store.record(lunch.plusDays(it), TAKEN, now) }
         assertEquals(day.minusDays(40), store.firstDay())
     }
 
     @Test
-    fun `une base de la premiere version garde ses prises`() {
+    fun `a database from the first version keeps its doses`() {
         store.close()
         val file = context.createDeviceProtectedStorageContext().getDatabasePath("tabbalia.db")
         context.createDeviceProtectedStorageContext().deleteDatabase("tabbalia.db")

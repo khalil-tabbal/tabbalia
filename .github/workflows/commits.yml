@@ -1,6 +1,6 @@
 name: Commits
 
-# « edited » : le titre de la pull request peut devenir le message du commit de fusion.
+# "edited": the pull request title can become the merge commit message.
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   commits:
-    name: Format des commits
+    name: Commit format
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: 24
-      - name: Titre de la pull request
+      - name: Pull request title
         env:
           TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$TITLE" | $COMMITLINT

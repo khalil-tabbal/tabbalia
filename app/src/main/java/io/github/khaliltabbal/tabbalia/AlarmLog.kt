@@ -4,7 +4,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
 
-/** Une alarme attendue à [due] pour la prise [at]. [rang] est null si le téléphone n'a jamais sonné. */
+/** An alarm expected at [due] for the dose [at]. [rang] is null when the phone never rang. */
 data class AlarmEntry(val at: LocalDateTime, val due: Instant, val rang: Instant?) {
     val result: AlarmResult
         get() = when {
@@ -13,7 +13,7 @@ data class AlarmEntry(val at: LocalDateTime, val due: Instant, val rang: Instant
             else -> AlarmResult.ON_TIME
         }
 
-    /** Minutes entières : quelques secondes de retard ne comptent pas. */
+    /** Whole minutes: a few seconds late do not count. */
     val lateMinutes: Long get() = rang?.let { Duration.between(due, it).toMinutes() } ?: 0
 }
 

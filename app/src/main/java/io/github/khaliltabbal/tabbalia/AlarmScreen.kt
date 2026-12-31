@@ -36,7 +36,7 @@ fun AlarmScreen(
     when (val headline = state.headline) {
         is Headline.TakeNow -> Page(Palette.Yellow, Palette.Ink) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                // Déjà immense : ne pas l'agrandir encore, « 13h30 » sortirait de l'écran.
+                // Already huge: growing further would push "13h30" off the screen.
                 val hour = headline.dose.at.toLocalTime().asHour()
                 val size = if (hour.length > 3) 110.sp else 150.sp
                 BigText(hour, size / LocalDensity.current.fontScale)
@@ -90,7 +90,7 @@ fun AlarmScreen(
     }
 }
 
-/** Contenu en haut, boutons en bas ; défile si le texte agrandi ne tient pas. */
+/** Content on top, buttons at the bottom; scrolls when enlarged text does not fit. */
 @Composable
 private fun Page(background: Color, content: Color, body: @Composable () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = background, contentColor = content) {

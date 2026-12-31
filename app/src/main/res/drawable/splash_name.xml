@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Le nom vient du logo, dessiné une seule fois au démarrage : sa longueur est sans effet. -->
+<!-- The name comes from the logo and is drawn once at startup: its length does not matter. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:width="200dp" android:height="80dp"

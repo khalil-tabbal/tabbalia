@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Pour savoir si ce téléphone fait bien sonner toutes les alarmes. [entries] commence par la plus récente. */
+/** Shows whether this phone really rings every alarm. [entries] starts with the latest. */
 @Composable
 fun AlarmLogScreen(entries: List<AlarmEntry>, onBack: () -> Unit) {
     Surface(Modifier.fillMaxSize()) {

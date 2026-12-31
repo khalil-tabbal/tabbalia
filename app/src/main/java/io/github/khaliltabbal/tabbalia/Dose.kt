@@ -8,73 +8,73 @@ import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.ZonedDateTime
 
-/** Délai après lequel une prise non confirmée est notée oubliée. */
+/** Time after which an unconfirmed dose is marked as missed. */
 val MISSED_AFTER: Duration = Duration.ofHours(1)
 
-/** Délai avant de sonner de nouveau, après une alarme sans réponse ou « Rappeler dans 10 minutes ». */
+/** Time before ringing again, after an unanswered alarm or a snooze. */
 val RING_AGAIN_AFTER: Duration = Duration.ofMinutes(10)
 
 enum class DoseStatus {
-    /** L'heure du rappel n'est pas encore arrivée. */
+    /** The reminder is still ahead. */
     LATER,
 
-    /** C'est l'heure, la prise peut être confirmée. */
+    /** It is time: the dose can be confirmed. */
     DUE,
     TAKEN,
     MISSED,
 
-    /** Heure passée avant que ce rappel n'existe : ce n'est pas un oubli. */
+    /** This time had passed before the reminder existed: not a missed dose. */
     UNKNOWN,
 }
 
 /**
- * Une prise prévue. Elle est identifiée par son jour et son heure tels que lus sur l'horloge :
- * « 13h le 14 janvier » reste la même prise si le téléphone change de pays.
+ * A planned dose, identified by its day and time as read on the clock:
+ * "1 pm on January 14" stays the same dose when the phone changes country.
  */
 data class Dose(val at: LocalDateTime, val status: DoseStatus, val takenAt: LocalTime? = null)
 
 /**
- * Dernière chose arrivée à une prise, à garder d'un lancement à l'autre. Le décalage horaire garde
- * l'heure lue à ce moment-là : « pris à 13h02 » ne change pas après un voyage.
+ * Last thing that happened to a dose, kept between launches. The offset preserves the time read
+ * at that moment: "taken at 13:02" does not change after a trip.
  */
 data class DoseRecord(val event: DoseEvent, val moment: Instant, val offset: ZoneOffset? = null)
 
-/** Dernier changement de pays : [from] est l'heure de l'ancien pays à cet instant. */
+/** Last change of country: [from] is the time in the previous country at that instant. */
 data class Travel(val from: LocalDateTime, val at: Instant)
 
 enum class DoseEvent {
-    /** L'alarme a sonné, ou a été repoussée. */
+    /** The alarm rang, or was snoozed. */
     REMINDED,
     TAKEN,
     MISSED,
 }
 
-/** Ce qu'il y a à faire à un instant donné. */
+/** What needs doing at a given instant. */
 data class Agenda(val toRing: List<LocalDateTime>, val newlyMissed: List<LocalDateTime>)
 
-/** Ce que l'écran d'accueil met en avant. */
+/** What the home screen highlights. */
 sealed interface Headline {
     data class TakeNow(val dose: Dose) : Headline
     data class JustTaken(val dose: Dose, val next: ZonedDateTime?) : Headline
     data class Waiting(val next: ZonedDateTime?) : Headline
 }
 
-/** État des prises à un instant donné. */
+/** State of the doses at a given instant. */
 class DoseBook(
     private val schedule: WeeklySchedule,
     private val records: Map<LocalDateTime, DoseRecord>,
-    /** Début de validité de ces horaires : première ouverture de l'application, ou dernier réglage. */
+    /** When this schedule took effect: first launch of the app, or last change. */
     private val trackedSince: Instant,
     private val travel: Travel? = null,
 ) {
     fun dosesOn(day: LocalDate, now: ZonedDateTime): List<Dose> =
         (schedule.times[day.dayOfWeek].orEmpty().map(day::atTime) + settledOn(day)).distinct().sorted().map { dose(it, now) }
 
-    /** Ce qui s'est passé ce jour-là : les heures sans rappel actif n'y sont pas. */
+    /** What happened that day: times without an active reminder are left out. */
     fun historyOf(day: LocalDate, now: ZonedDateTime) =
         HistoryDay(day, dosesOn(day, now).filter { it.status != DoseStatus.UNKNOWN })
 
-    /** Une prise confirmée ou oubliée reste visible même si son horaire a été changé depuis. */
+    /** A taken or missed dose stays visible even if its schedule changed since. */
     private fun settledOn(day: LocalDate): List<LocalDateTime> =
         records.filter { (at, record) -> at.toLocalDate() == day && record.event != DoseEvent.REMINDED }.keys.toList()
 
@@ -92,7 +92,7 @@ class DoseBook(
         }
     }
 
-    /** Prochaine prise à faire. En allant vers l'ouest, 13h revient : si elle est déjà prise, on la passe. */
+    /** Next dose to take. Travelling west, 1 pm comes back: skip it if already taken. */
     private fun next(now: ZonedDateTime): ZonedDateTime? =
         generateSequence(schedule.nextAfter(now)) { schedule.nextAfter(it) }
             .take(MAX_SKIPPED)
@@ -113,14 +113,14 @@ class DoseBook(
         return Agenda(toRing, missed)
     }
 
-    /** Prochain instant où il faudra sonner ou noter un oubli, ou null si aucun rappel n'est actif. */
+    /** Next instant to ring or to mark a dose as missed, or null when no reminder is active. */
     fun nextWake(now: ZonedDateTime): Instant? {
         val pending = awaited(now)
             .map { minOf(ringTime(it.at, now), dueTime(it.at, now) + MISSED_AFTER) }
         return (pending + listOfNotNull(next(now)?.toInstant())).minOrNull()
     }
 
-    /** Prises qui doivent sonner. Celle dont l'heure était déjà passée se confirme sans alarme. */
+    /** Doses that must ring. One whose time had already passed is confirmed without an alarm. */
     fun awaited(now: ZonedDateTime): List<Dose> =
         recentDoses(now).filter { it.status == DoseStatus.DUE && isTracked(it.at, now) }
 
@@ -130,17 +130,17 @@ class DoseBook(
     private fun ringTime(at: LocalDateTime, now: ZonedDateTime): Instant {
         val planned = dueTime(at, now)
         val reminded = records[at]?.takeIf { it.event == DoseEvent.REMINDED } ?: return planned
-        // Un voyage vers l'ouest fait revenir la même heure : l'alarme attend alors l'heure prévue.
+        // Travelling west brings the same time back: the alarm then waits for the planned time.
         return maxOf(planned, reminded.moment + RING_AGAIN_AFTER)
     }
 
-    /** Une heure sautée en changeant de pays sonne à l'arrivée : elle n'est ni perdue ni oubliée. */
+    /** A time skipped by changing country rings on arrival: neither lost nor missed. */
     fun dueTime(at: LocalDateTime, now: ZonedDateTime): Instant {
         val planned = at.atZone(now.zone).toInstant()
         return if (travel != null && at > travel.from && planned < travel.at) travel.at else planned
     }
 
-    /** Hier compte aussi : une prise de 23h30 reste à confirmer après minuit. */
+    /** Yesterday counts too: a dose at 23:30 can still be confirmed after midnight. */
     private fun recentDoses(now: ZonedDateTime): List<Dose> =
         dosesOn(now.toLocalDate().minusDays(1), now) + dosesOn(now.toLocalDate(), now)
 
@@ -161,10 +161,10 @@ class DoseBook(
     private fun DoseRecord.hour(now: ZonedDateTime) = moment.atZone(offset ?: now.zone).toLocalTime()
 
     companion object {
-        /** Les oublis plus anciens ne sont plus notés (téléphone resté éteint très longtemps). */
+        /** Older missed doses are no longer recorded (phone left off for very long). */
         const val SWEEP_DAYS = 31L
 
-        /** Bien plus de prises qu'aucun voyage ne peut en faire revenir. */
+        /** Far more doses than any trip can bring back. */
         private const val MAX_SKIPPED = 50
     }
 }

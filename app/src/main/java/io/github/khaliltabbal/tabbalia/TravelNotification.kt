@@ -5,9 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 
-/** Après un voyage, invite à ouvrir l'accueil, où la question se règle en un appui. */
+/** After a trip, invites the person to open the home screen, where one tap settles the question. */
 object TravelNotification {
-    private const val CHANNEL = "voyage"
+    private const val CHANNEL = "travel"
     private const val ID = 2
 
     fun createChannel(context: Context) {

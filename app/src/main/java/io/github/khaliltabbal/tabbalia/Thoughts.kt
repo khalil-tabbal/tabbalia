@@ -4,9 +4,9 @@ import android.content.Context
 import java.time.LocalDateTime
 import kotlin.random.Random
 
-/** Une pensée par prise. Aucune ne revient avant que toutes soient passées. */
+/** One thought per dose. None comes back before all have been shown. */
 class Thoughts(private val context: Context, private val store: DoseStore, private val random: Random = Random) {
-    /** La même sur l'alarme et après la confirmation. */
+    /** The same one on the alarm and after confirming. */
     fun of(dose: LocalDateTime): String {
         store.setting(CURRENT)?.takeIf { store.setting(DOSE) == dose.toString() }?.let { return it }
 
@@ -14,14 +14,14 @@ class Thoughts(private val context: Context, private val store: DoseStore, priva
         val last = store.setting(CURRENT)
         val seen = lines(SEEN)
         val unseen = all - seen.toSet()
-        // Nouveau tour : seule la dernière affichée est écartée, pour ne pas la voir deux fois de suite.
+        // New round: only the last one shown is left out, so it does not appear twice in a row.
         val picked = unseen.ifEmpty { all.filter { it != last } }.random(random)
         val nowSeen = if (unseen.isEmpty()) listOf(picked) else seen + picked
         store.saveSettings(CURRENT to picked, DOSE to dose.toString(), SEEN to nowSeen.joinToString("\n"))
         return picked
     }
 
-    /** Phrases ajoutées par la personne ou ses proches, la plus récente en premier. */
+    /** Sentences added by the person or their relatives, latest first. */
     fun own(): List<String> = lines(OWN)
 
     fun add(text: String) {
@@ -36,7 +36,7 @@ class Thoughts(private val context: Context, private val store: DoseStore, priva
     private fun lines(name: String) = store.setting(name)?.lines()?.filter { it.isNotEmpty() }.orEmpty()
 
     companion object {
-        /** Au-delà, la phrase ne tiendrait plus à côté du bouton de confirmation. */
+        /** Any longer, and the sentence would not fit next to the confirm button. */
         const val MAX_LENGTH = 90
 
         private const val CURRENT = "thought"

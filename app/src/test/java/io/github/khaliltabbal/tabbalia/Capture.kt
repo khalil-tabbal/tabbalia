@@ -7,7 +7,7 @@ import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onRoot
 import java.io.File
 
-/** Images dans app/build/captures, pour comparer un écran à la maquette. */
+/** Images in app/build/captures, to compare a screen with the mockup. */
 fun ComposeTestRule.capture(name: String) {
     val file = File("build/captures/$name.png").apply { parentFile!!.mkdirs() }
     file.outputStream().use {

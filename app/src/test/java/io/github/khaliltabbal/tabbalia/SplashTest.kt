@@ -19,19 +19,19 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w390dp-h844dp-xhdpi")
 class SplashTest {
     @Test
-    fun `l'ecran de demarrage montre le logo sur fond bleu`() {
+    fun `the splash screen shows the logo on blue`() {
         val context: Application = RuntimeEnvironment.getApplication()
         val image = Bitmap.createBitmap(780, 1688, Bitmap.Config.ARGB_8888)
         context.getDrawable(R.drawable.splash_window)!!.apply {
             setBounds(0, 0, image.width, image.height)
             draw(Canvas(image))
         }
-        File("build/captures/demarrage.png").apply { parentFile!!.mkdirs() }.outputStream().use {
+        File("build/captures/splash.png").apply { parentFile!!.mkdirs() }.outputStream().use {
             image.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
         assertEquals(Color.parseColor("#1747B5"), image.getPixel(10, 10))
         assertEquals(Color.parseColor("#FFC531"), image.getPixel(390, 844 - 110))
-        // La version, sous le nom : cadre de 80 dp posé à 60 dp du bas, texte entre 60 et 76 dp dans ce cadre.
+        // The version, below the name: an 80 dp frame 60 dp from the bottom, text between 60 and 76 dp in it.
         val top = image.height - (60 + 80 - 60) * 2
         assertTrue((top until top + 32).any { y -> (190 until 590).any { x -> image.getPixel(x, y) == Color.WHITE } })
     }

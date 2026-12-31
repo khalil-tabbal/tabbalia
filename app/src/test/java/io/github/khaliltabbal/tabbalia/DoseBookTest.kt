@@ -38,13 +38,13 @@ class DoseBookTest {
     private fun DoseBook.statuses(now: ZonedDateTime) = dosesOn(now.toLocalDate(), now).map { it.status }
 
     @Test
-    fun `les six prises du jour ont chacune leur etat`() {
+    fun `each of the six daily doses has its own state`() {
         val book = book(planned(14, 7) to at(14, 7, 4))
         assertEquals(listOf(TAKEN, MISSED, DUE, LATER, LATER, LATER), book.statuses(at(14, 13)))
     }
 
     @Test
-    fun `une prise est a confirmer pendant une heure puis oubliee`() {
+    fun `a dose can be confirmed for an hour and is then missed`() {
         assertEquals(LATER, book().statuses(at(14, 12, 59))[2])
         assertEquals(DUE, book().statuses(at(14, 13))[2])
         assertEquals(DUE, book().statuses(at(14, 13, 59))[2])
@@ -52,18 +52,18 @@ class DoseBookTest {
     }
 
     @Test
-    fun `les prises d'avant l'installation ne sont pas des oublis`() {
+    fun `doses from before the installation are not missed`() {
         val book = book(since = at(14, 11).toInstant())
         assertEquals(listOf(UNKNOWN, UNKNOWN, DUE, LATER, LATER, LATER), book.statuses(at(14, 13)))
     }
 
     @Test
-    fun `a l'heure l'accueil demande de prendre le medicament`() {
+    fun `when the time comes the home screen asks to take the medicine`() {
         assertEquals(Headline.TakeNow(Dose(planned(14, 13), DUE)), book().headline(at(14, 13)))
     }
 
     @Test
-    fun `apres confirmation l'accueil dit l'heure et la prochaine prise`() {
+    fun `after confirming the home screen shows the time and the next dose`() {
         val takenAt = at(14, 13, 2)
         assertEquals(
             Headline.JustTaken(Dose(planned(14, 13), TAKEN, takenAt.toLocalTime()), next = at(14, 16)),
@@ -72,18 +72,18 @@ class DoseBookTest {
     }
 
     @Test
-    fun `apres un oubli l'accueil annonce la prochaine prise`() {
+    fun `after a missed dose the home screen announces the next one`() {
         assertEquals(Headline.Waiting(at(14, 16)), book().headline(at(14, 14)))
     }
 
     @Test
-    fun `le matin l'accueil ne reste pas sur la prise de la veille`() {
+    fun `in the morning the home screen moves on from the previous day`() {
         val book = book(planned(13, 22) to at(13, 22, 5))
         assertEquals(Headline.Waiting(at(14, 7)), book.headline(at(14, 6)))
     }
 
     @Test
-    fun `une prise de fin de soiree reste a confirmer apres minuit`() {
+    fun `a late evening dose can still be confirmed after midnight`() {
         val late = WeeklySchedule(DayOfWeek.entries.associateWith { listOf(Slot(LocalTime.of(23, 30))) })
         assertEquals(
             Headline.TakeNow(Dose(planned(14, 23, 30), DUE)),
@@ -92,12 +92,12 @@ class DoseBookTest {
     }
 
     @Test
-    fun `sans horaire il n'y a rien a annoncer`() {
+    fun `without a schedule there is nothing to announce`() {
         assertEquals(Headline.Waiting(null), book(schedule = WeeklySchedule(emptyMap())).headline(at(14, 13)))
     }
 
     @Test
-    fun `l'alarme sonne a l'heure puis toutes les dix minutes sans reponse`() {
+    fun `the alarm rings on time then every ten minutes until answered`() {
         val today = at(14, 11).toInstant()
         assertEquals(at(14, 13).toInstant(), book(since = today).nextWake(at(14, 12)))
         assertEquals(listOf(planned(14, 13)), book(since = today).agenda(at(14, 13)).toRing)
@@ -109,7 +109,7 @@ class DoseBookTest {
     }
 
     @Test
-    fun `au bout d'une heure la prise est notee oubliee et ne sonne plus`() {
+    fun `after an hour the dose is missed and stops ringing`() {
         val today = at(14, 11).toInstant()
         val book = book(reminded = mapOf(planned(14, 13) to at(14, 13, 55)), since = today)
         assertEquals(at(14, 14).toInstant(), book.nextWake(at(14, 13, 56)))
@@ -117,20 +117,20 @@ class DoseBookTest {
     }
 
     @Test
-    fun `une prise confirmee ne sonne plus`() {
+    fun `a confirmed dose no longer rings`() {
         val book = book(planned(14, 13) to at(14, 13, 2), since = at(14, 11).toInstant())
         assertEquals(Agenda(emptyList(), emptyList()), book.agenda(at(14, 13, 10)))
         assertEquals(at(14, 16).toInstant(), book.nextWake(at(14, 13, 10)))
     }
 
     @Test
-    fun `les oublis pendant que le telephone etait eteint sont notes`() {
+    fun `doses missed while the phone was off are recorded`() {
         val missed = book(since = at(13, 20).toInstant()).agenda(at(14, 13)).newlyMissed
         assertEquals(listOf(planned(13, 22), planned(14, 7), planned(14, 10)), missed)
     }
 
     @Test
-    fun `la prise en cours a la premiere ouverture ne declenche pas l'alarme`() {
+    fun `the dose in progress at first launch does not ring`() {
         val book = book(since = at(14, 13, 20).toInstant())
         assertEquals(Headline.TakeNow(Dose(planned(14, 13), DUE)), book.headline(at(14, 13, 20)))
         assertEquals(Agenda(emptyList(), emptyList()), book.agenda(at(14, 13, 20)))
@@ -138,15 +138,15 @@ class DoseBookTest {
     }
 
     @Test
-    fun `apres un voyage vers l'ouest la prise deja confirmee ne revient pas`() {
-        // Pris à 13h à Paris, soit midi au Maroc : à 13h au Maroc, rien ne sonne.
+    fun `after a trip west a confirmed dose does not come back`() {
+        // Taken at 1 pm in Paris, noon in Morocco: at 1 pm in Morocco, nothing rings.
         val paris = at(14, 13).withZoneSameLocal(ZoneId.of("Europe/Paris"))
         val book = book(planned(14, 13) to paris, since = at(14, 11).toInstant())
         assertEquals(emptyList<LocalDateTime>(), book.agenda(at(14, 13)).toRing)
     }
 
     @Test
-    fun `l'historique resume chaque jour`() {
+    fun `the history sums up each day`() {
         val taken = listOf(7, 10, 13, 16, 19, 22).map { planned(13, it) to at(13, it, 4) } + (planned(14, 7) to at(14, 7, 4))
         val book = book(*taken.toTypedArray(), since = at(12, 20).toInstant())
         val now = at(14, 7, 30)
@@ -158,7 +158,7 @@ class DoseBookTest {
     }
 
     @Test
-    fun `l'historique ne montre pas les heures d'avant les horaires actuels`() {
+    fun `the history hides times from before the current schedule`() {
         val book = book(planned(14, 7) to at(14, 7, 4), since = at(14, 11).toInstant())
         assertEquals(listOf(7, 13, 16, 19, 22), book.historyOf(at(14, 0).toLocalDate(), at(14, 13)).doses.map { it.at.hour })
     }

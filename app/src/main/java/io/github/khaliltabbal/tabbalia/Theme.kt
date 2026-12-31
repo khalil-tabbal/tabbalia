@@ -25,14 +25,14 @@ private fun atkinson(weight: FontWeight) = Font(
     variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
 
-/** Police dessinée pour les personnes malvoyantes. */
+/** Typeface designed for people with low vision. */
 private val Atkinson = FontFamily(
     atkinson(FontWeight.Normal),
     atkinson(FontWeight.SemiBold),
     atkinson(FontWeight.ExtraBold),
 )
 
-// Les deux styles que Material applique ici : texte courant et boutons.
+// The two styles Material applies here: body text and buttons.
 private val AtkinsonTypography = Typography().run {
     copy(
         bodyLarge = bodyLarge.copy(fontFamily = Atkinson),
@@ -40,7 +40,7 @@ private val AtkinsonTypography = Typography().run {
     )
 }
 
-/** Toujours clair : les couleurs disent l'état d'une prise et ne doivent pas changer la nuit. */
+/** Always light: colours tell the state of a dose and must not change at night. */
 @Composable
 fun TabbaliaTheme(content: @Composable () -> Unit) {
     MaterialTheme(

@@ -10,27 +10,27 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
-/** Sons fournis avec l'application. Les noms sont enregistrés : ne pas les renommer. */
+/** Sounds shipped with the app. The names are saved on the phone: do not rename them. */
 enum class Tune(val title: Int, val by: Int, val sound: Int) {
     WINTER(R.string.tune_winter, R.string.vivaldi, R.raw.tune_winter),
     GYMNOPEDIE(R.string.tune_gymnopedie, R.string.satie, R.raw.tune_gymnopedie),
     CHIME(R.string.tune_chime, R.string.no_music, R.raw.chime),
 }
 
-/** Ce que l'alarme joue. */
+/** What the alarm plays. */
 sealed interface Sound {
     data class Included(val tune: Tune) : Sound
 
-    /** Fichier choisi dans le téléphone. */
+    /** File picked from the phone. */
     data class Own(val name: String) : Sound
 }
 
 /**
- * Musique de l'alarme. Un fichier choisi est copié dans l'application : l'alarme sonne même s'il est
- * effacé ensuite, et même avant le premier déverrouillage du téléphone.
+ * Alarm music. A picked file is copied into the app: the alarm rings even if the file is deleted
+ * later, and even before the phone is first unlocked.
  */
 class Music(private val context: Context, private val store: DoseStore) {
-    private val copy = File(context.createDeviceProtectedStorageContext().filesDir, "alarme")
+    private val copy = File(context.createDeviceProtectedStorageContext().filesDir, "alarm-sound")
 
     fun chosen(): Sound {
         val saved = store.setting(TUNE)
@@ -41,9 +41,9 @@ class Music(private val context: Context, private val store: DoseStore) {
 
     fun choose(tune: Tune) = store.saveSettings(TUNE to tune.name)
 
-    /** Rend faux, sans rien changer, si le fichier est trop gros ou n'est pas un son lisible. */
+    /** Returns false, changing nothing, when the file is too big or is not a playable sound. */
     fun choose(file: Uri): Boolean {
-        val incoming = File(copy.path + ".nouveau")
+        val incoming = File(copy.path + ".new")
         try {
             val complete = context.contentResolver.openInputStream(file)?.use { input ->
                 incoming.outputStream().use { output -> input.copyAtMost(output) }
@@ -62,8 +62,8 @@ class Music(private val context: Context, private val store: DoseStore) {
     }
 
     /**
-     * Lecteur prêt à démarrer, en boucle, au volume des alarmes. Un fichier illisible laisse la place à la
-     * sonnerie simple : un rappel ne doit jamais rester muet.
+     * Player ready to start, looping, at alarm volume. An unreadable file gives way to the simple
+     * chime: a reminder must never stay silent.
      */
     fun player(sound: Sound = chosen()): MediaPlayer? = when (sound) {
         is Sound.Own -> open { setDataSource(copy.path) } ?: included(Tune.CHIME)
@@ -84,7 +84,7 @@ class Music(private val context: Context, private val store: DoseStore) {
                 prepare()
             }
         } catch (_: Exception) {
-            // MediaPlayer signale un fichier abîmé par des erreurs de types variés selon les téléphones.
+            // MediaPlayer reports a damaged file with different error types depending on the phone.
             player.release()
             null
         }
@@ -113,7 +113,7 @@ class Music(private val context: Context, private val store: DoseStore) {
             .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
 
-        /** Rend faux si le fichier dépasse la taille permise. */
+        /** Returns false when the file exceeds the allowed size. */
         private fun InputStream.copyAtMost(output: OutputStream): Boolean {
             val buffer = ByteArray(64 * 1024)
             var total = 0L

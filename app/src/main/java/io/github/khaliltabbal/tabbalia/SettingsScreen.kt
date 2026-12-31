@@ -43,7 +43,7 @@ import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
-/** Chaque appui est enregistré aussitôt : il n'y a pas de bouton « Enregistrer » à oublier. */
+/** Every tap is saved at once: there is no "Save" button to forget. */
 @Composable
 fun SettingsScreen(
     schedule: WeeklySchedule,
@@ -180,7 +180,7 @@ private fun Step(sign: String, description: String, onClick: () -> Unit) {
     Choice(
         sign,
         selected = false,
-        // Un signe, pas du texte : il n'a pas besoin de grandir avec le reste.
+        // A sign, not text: it does not need to grow with the rest.
         30.sp / LocalDensity.current.fontScale,
         Modifier.size(52.dp).semantics { contentDescription = description },
         onClick = onClick,

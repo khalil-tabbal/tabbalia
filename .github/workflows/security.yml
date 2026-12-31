@@ -1,4 +1,4 @@
-name: Sécurité de la CI
+name: CI security
 
 on:
   pull_request:
@@ -7,19 +7,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: securite-${{ github.ref }}
+  group: security-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   zizmor:
-    name: Failles dans la CI (zizmor)
+    name: CI vulnerabilities (zizmor)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Le jeton, en lecture seule, sert à chercher les failles connues des actions utilisées.
+      # The read-only token looks up known vulnerabilities in the actions we use.
       - run: pipx run zizmor==1.34.0 --format=github .github
         env:
           GH_TOKEN: ${{ github.token }}

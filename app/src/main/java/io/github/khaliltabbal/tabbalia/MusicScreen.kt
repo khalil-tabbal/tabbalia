@@ -37,7 +37,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** [playing] est le son en cours d'écoute, au volume réel des alarmes. */
+/** [playing] is the sound being previewed, at the real alarm volume. */
 @Composable
 fun MusicScreen(
     chosen: Sound,
@@ -125,7 +125,7 @@ private fun Sound.by(): String = when (this) {
     is Sound.Included -> stringResource(tune.by)
 }
 
-/** « Vivaldi, L'Hiver », ou null pour la sonnerie simple. */
+/** Composer and title, or null for the simple chime. */
 @Composable
 fun Sound.label(): String? = when (this) {
     is Sound.Own -> name

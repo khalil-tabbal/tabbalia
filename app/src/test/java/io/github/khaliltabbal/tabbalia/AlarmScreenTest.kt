@@ -45,27 +45,27 @@ class AlarmScreenTest {
     }
 
     @Test
-    fun `l'alarme se confirme ou se repousse en un appui`() {
+    fun `one tap confirms or snoozes the alarm`() {
         show(Headline.TakeNow(Dose(lunch, DoseStatus.DUE)))
-        compose.capture("alarme")
+        compose.capture("alarm")
         compose.onNodeWithText("J’ai pris mon médicament").performClick()
         compose.onNodeWithText("Rappeler dans 10 minutes").performClick()
         assertEquals(listOf("pris $lunch", "plus tard $lunch"), calls)
     }
 
     @Test
-    fun `apres confirmation on peut annuler ou fermer`() {
+    fun `after confirming one can undo or close`() {
         show(Headline.JustTaken(Dose(lunch, DoseStatus.TAKEN, now.toLocalTime()), now.withHour(16).withMinute(0)))
-        compose.capture("alarme-pris")
+        compose.capture("alarm-taken")
         compose.onNodeWithText("Annuler, je me suis trompé").performClick()
         compose.onNodeWithText("Fermer").performClick()
         assertEquals(listOf("annule $lunch", "ferme"), calls)
     }
 
     @Test
-    fun `les boutons restent atteignables avec la plus grande taille de texte`() {
+    fun `buttons stay reachable at the largest text size`() {
         show(Headline.TakeNow(Dose(lunch.withMinute(30), DoseStatus.DUE)), fontScale = 2f)
-        compose.capture("alarme-grand-texte")
+        compose.capture("alarm-large-text")
         compose.onNodeWithText("J’ai pris mon médicament").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Rappeler dans 10 minutes").performScrollTo().assertIsDisplayed()
     }

@@ -35,16 +35,16 @@ class AlarmLogScreenTest {
     }
 
     @Test
-    fun `les alarmes en retard ou muettes se voient`() {
+    fun `late or silent alarms stand out`() {
         show(listOf(alarm(14, 13, 0), alarm(14, 10, 24), alarm(14, 7, null), alarm(13, 22, 0)))
-        compose.capture("alarmes")
+        compose.capture("alarm-log")
         compose.onNodeWithText("À l’heure\u00A0: 2").assertIsDisplayed()
         compose.onNodeWithText("24\u00A0min de retard").assertIsDisplayed()
         compose.onNodeWithText("N’a pas sonné").assertIsDisplayed()
     }
 
     @Test
-    fun `sans alarme la page le dit`() {
+    fun `the page says when there is no alarm`() {
         show(emptyList(), fontScale = 2f)
         compose.onNodeWithText("Aucune alarme pour l’instant.").assertExists()
     }

@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Clé de signature fournie par la CI au moment d'une version. Jamais dans le dépôt.
+// Signing key provided by CI when releasing. Never in the repository.
 val keystore = System.getenv("TABBALIA_KEYSTORE_FILE")
 
 android {
@@ -41,12 +41,12 @@ android {
 
     lint {
         warningsAsErrors = true
-        // Les mises à jour de dépendances ont leur propre suivi : elles ne doivent pas casser la CI.
+        // Dependency updates are tracked separately: they must not break CI.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
     }
 }
 
-/** Dessine « Version x.y.z » pour l'écran de démarrage, où Android n'accepte que des images. */
+/** Draws "Version x.y.z" for the splash screen, where Android only accepts images. */
 abstract class DrawVersion : DefaultTask() {
     @get:Input abstract val versionName: Property<String>
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val glyphs: RegularFileProperty
@@ -58,10 +58,10 @@ abstract class DrawVersion : DefaultTask() {
             .map { it.split("|") }.associate { (name, width, path) -> name to (width.toInt() to path) }
         val letters = "Version ${versionName.get()}".map {
             shapes[if (it == ' ') "space" else "$it"]
-                ?: throw GradleException("Caractère « $it » absent de version-glyphs.txt")
+                ?: throw GradleException("Character '$it' is missing from version-glyphs.txt")
         }
         val length = letters.sumOf { it.first }
-        // Même cadre de 200 x 80 dp que le nom ; une version très longue rétrécit au lieu de déborder.
+        // Same 200 x 80 dp frame as the name; a very long version shrinks instead of overflowing.
         val scale = minOf(0.018f, 196f / length)
         var x = (200 - length * scale) / 2
         val paths = letters.joinToString("\n") { (width, path) ->
