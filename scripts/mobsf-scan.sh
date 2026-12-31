@@ -2,7 +2,7 @@
 # Analyses an APK with a local MobSF server, and fails on any high severity finding.
 # The server runs on this machine only: the APK is not sent anywhere.
 #
-# Usage: scripts/mobsf-scan.sh app-release-unsigned.apk
+# Usage: scripts/mobsf-scan.sh app-release.apk
 set -euo pipefail
 
 apk="$1"
@@ -30,4 +30,5 @@ jq --raw-output '
   "MobSF security score: \(.security_score)/100",
   (.high[] | "HIGH: \(.title)"),
   (.warning[] | "warning: \(.title)")' "$reports/scorecard.json"
+jq --raw-output '.secrets[] | "possible secret: \(.)"' "$reports/report.json"
 jq --exit-status '.high == []' "$reports/scorecard.json" > /dev/null
