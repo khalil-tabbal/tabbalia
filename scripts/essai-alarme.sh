@@ -85,27 +85,23 @@ regler_fuseau() {
   if depuis 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
   [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || echec "le fuseau $1 est refusé"
 }
-# regler_heure <heure de Paris>. Par le service d'alarme, comme les réglages d'Android : la commande « date » laisse
-# l'horloge matérielle en arrière, et l'heure peut revenir une heure plus tôt.
+# regler_heure <heure de Paris>, quel que soit le fuseau du téléphone
 regler_heure() {
   local voulue reelle
   voulue=$(TZ=Europe/Paris date -d "$1" +%s)
-  for essai in 1 2 3; do
-    # 2 : « setTime », avant que la commande « alarm » ne sache le faire.
-    if depuis 31; then adb shell cmd alarm set-time "${voulue}000"; else adb shell service call alarm 2 i64 "${voulue}000"; fi > /dev/null
-    sleep 3
-    reelle=$(adb shell date +%s | tr -d '\r')
-    if ((reelle >= voulue && reelle < voulue + 15)); then return; fi
-    echo "$essai : l'heure est revenue à $(adb shell date | tr -d '\r')"
-  done
-  echec "l'heure n'est pas réglée"
+  # 2 : « setTime », avant que la commande « alarm » ne sache le faire.
+  if depuis 31; then adb shell cmd alarm set-time "${voulue}000"; else adb shell service call alarm 2 i64 "${voulue}000"; fi > /dev/null
+  reelle=$(adb shell date +%s | tr -d '\r')
+  ((reelle >= voulue && reelle < voulue + 10)) || echec "l'heure n'est pas réglée"
 }
 
 dire "Installation"
 adb wait-for-device
 attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
+# Sinon le réseau simulé remet le téléphone à l'heure de Londres.
 adb shell settings put global auto_time 0
+adb shell settings put global auto_time_zone 0
 regler_fuseau Europe/Paris
 # Deux heures avant l'alarme : à moins de trente minutes, Android refuse la veille prolongée.
 regler_heure '2027-01-14 11:00:00'
