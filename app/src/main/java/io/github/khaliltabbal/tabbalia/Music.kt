@@ -44,21 +44,20 @@ class Music(private val context: Context, private val store: DoseStore) {
     /** Returns false, changing nothing, when the file is too big or is not a playable sound. */
     fun choose(file: Uri): Boolean {
         val incoming = File(copy.path + ".new")
-        try {
+        val copied = try {
             val complete = context.contentResolver.openInputStream(file)?.use { input ->
                 incoming.outputStream().use { output -> input.copyAtMost(output) }
             }
-            if (complete != true || !isPlayable(incoming)) return false
-            if (!incoming.renameTo(copy)) return false
+            complete == true && isPlayable(incoming) && incoming.renameTo(copy)
         } catch (_: IOException) {
-            return false
+            false
         } catch (_: SecurityException) {
-            return false
+            false
         } finally {
             incoming.delete()
         }
-        store.saveSettings(TUNE to OWN, OWN_NAME to nameOf(file))
-        return true
+        if (copied) store.saveSettings(TUNE to OWN, OWN_NAME to nameOf(file))
+        return copied
     }
 
     /**

@@ -1,0 +1,24 @@
+# Only what differs from the detekt defaults, with the reason.
+complexity:
+  # Screens are functions: many short ones in a file, with one callback per button.
+  LongMethod:
+    ignoreAnnotated: ['Composable']
+  LongParameterList:
+    ignoreAnnotated: ['Composable']
+  CyclomaticComplexMethod:
+    ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    active: false
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+  MatchingDeclarationName:
+    active: false
+style:
+  # Sizes, hours and minutes are clearer in place than behind a constant.
+  MagicNumber:
+    active: false
+  MaxLineLength:
+    active: false
+  ReturnCount:
+    excludeGuardClauses: true
