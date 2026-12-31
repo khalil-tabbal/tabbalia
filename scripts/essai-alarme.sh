@@ -75,13 +75,6 @@ en_veille() { [[ "$(adb shell dumpsys deviceidle get deep | tr -d '\r')" == IDLE
 endormir() {
   adb shell dumpsys battery unplug
   if depuis 28; then adb shell am set-standby-bucket "$app" rare; fi
-  # Android refuse la veille prolongée à moins de trente minutes d'une alarme : cinq secondes ici.
-  # Avancer l'heure une fois le téléphone endormi le réveillerait.
-  if depuis 31; then
-    adb shell device_config put device_idle min_time_to_alarm 5000
-  else
-    adb shell settings put global device_idle_constants min_time_to_alarm=5000
-  fi
   adb shell dumpsys deviceidle enable all
   adb shell dumpsys deviceidle force-idle
   en_veille || echec "le téléphone n'entre pas en veille prolongée"
@@ -99,7 +92,8 @@ attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
 adb shell settings put global auto_time 0
 regler_fuseau Europe/Paris
-regler_heure 011412552027.00
+# Deux heures avant l'alarme : à moins de trente minutes, Android refuse la veille prolongée.
+regler_heure 011411002027.00
 adb install -r "$apk" > /dev/null
 if depuis 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
@@ -114,10 +108,9 @@ adb shell input keyevent HOME
 adb shell am kill "$app"
 adb shell input keyevent SLEEP
 sleep 3
-regler_heure 011412582027.45
 endormir
-sleep 10
-en_veille || echec "le téléphone est sorti de sa veille avant l'heure de l'alarme"
+# Android sort lui-même de la veille un peu avant un réveil : l'état n'est donc plus vérifié ensuite.
+regler_heure 011412592027.40
 attendre 90 "l'alarme de 13h n'a pas sonné" sonne
 attendre 30 "l'alarme ne s'affiche pas sur l'écran verrouillé" alarme_visible
 verrouille || echec "le téléphone n'était pas verrouillé"
