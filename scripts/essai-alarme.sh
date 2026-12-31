@@ -180,5 +180,5 @@ regler_heure '2027-01-14 19:59:30'
 attendre 60 "la prise n'est pas notée oubliée après une heure" vaut MISSED "SELECT event FROM dose WHERE $sept_heures_du_soir"
 attendre 20 "l'alarme sonne encore après l'oubli" silencieux
 
-[[ -z "$(adb logcat -d -b crash | grep "$app")" ]] || echec "l'application s'est arrêtée toute seule"
+! contient "$app" "$(adb logcat -d -b crash)" || echec "l'application s'est arrêtée toute seule"
 dire "Tout est bon. Images : $images"
