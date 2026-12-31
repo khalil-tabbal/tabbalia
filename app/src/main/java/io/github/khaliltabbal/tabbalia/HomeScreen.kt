@@ -80,6 +80,7 @@ fun HomeScreen(
     onFix: (Problem) -> Unit,
     onTake: (LocalDateTime) -> Unit,
     onUndo: (LocalDateTime) -> Unit,
+    onSettings: () -> Unit,
 ) {
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.safeDrawingPadding()) {
@@ -99,6 +100,7 @@ fun HomeScreen(
                 if (problem != null) ProblemCard(problem) { onFix(problem) }
                 HeadlineCard(state, onTake, onUndo, Modifier.weight(1f))
                 if (state.today.isNotEmpty()) DayGrid(state.today)
+                SecondaryButton(R.string.settings, Palette.Blue, onSettings)
             }
         }
     }
@@ -265,6 +267,6 @@ fun BigText(text: String, size: TextUnit, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ButtonText(text: String, size: TextUnit, weight: FontWeight) {
+fun ButtonText(text: String, size: TextUnit, weight: FontWeight) {
     Text(text, fontSize = size, lineHeight = size * 1.2f, fontWeight = weight, textAlign = TextAlign.Center)
 }

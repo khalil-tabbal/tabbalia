@@ -22,7 +22,7 @@ enum class DoseStatus {
     TAKEN,
     MISSED,
 
-    /** Rappel antérieur à la première ouverture de l'application : on ne sait rien. */
+    /** Heure passée avant que ce rappel n'existe : ce n'est pas un oubli. */
     UNKNOWN,
 }
 
@@ -56,11 +56,15 @@ sealed interface Headline {
 class DoseBook(
     private val schedule: WeeklySchedule,
     private val records: Map<LocalDateTime, DoseRecord>,
-    /** Première ouverture de l'application. */
+    /** Début de validité de ces horaires : première ouverture de l'application, ou dernier réglage. */
     private val trackedSince: Instant,
 ) {
     fun dosesOn(day: LocalDate, now: ZonedDateTime): List<Dose> =
-        schedule.times[day.dayOfWeek].orEmpty().sorted().map { dose(day.atTime(it), now) }
+        (schedule.times[day.dayOfWeek].orEmpty().map(day::atTime) + settledOn(day)).distinct().sorted().map { dose(it, now) }
+
+    /** Une prise confirmée ou oubliée reste visible même si son horaire a été changé depuis. */
+    private fun settledOn(day: LocalDate): List<LocalDateTime> =
+        records.filter { (at, record) -> at.toLocalDate() == day && record.event != DoseEvent.REMINDED }.keys.toList()
 
     fun headline(now: ZonedDateTime): Headline {
         val recent = recentDoses(now)
@@ -98,9 +102,12 @@ class DoseBook(
         return (pending + listOfNotNull(schedule.nextAfter(now)?.toInstant())).minOrNull()
     }
 
-    /** Prises qui doivent sonner. Celle déjà en cours à la première ouverture se confirme sans alarme. */
+    /** Prises qui doivent sonner. Celle dont l'heure était déjà passée se confirme sans alarme. */
     private fun awaited(now: ZonedDateTime): List<Dose> =
-        recentDoses(now).filter { it.status == DoseStatus.DUE && it.at.atZone(now.zone).toInstant() >= trackedSince }
+        recentDoses(now).filter { it.status == DoseStatus.DUE && isTracked(it.at, now) }
+
+    private fun isTracked(at: LocalDateTime, now: ZonedDateTime) =
+        at in records || at.atZone(now.zone).toInstant() >= trackedSince
 
     private fun ringTime(at: LocalDateTime, now: ZonedDateTime): Instant {
         val planned = at.atZone(now.zone).toInstant()
@@ -121,7 +128,7 @@ class DoseBook(
             record?.event == DoseEvent.MISSED -> DoseStatus.MISSED
             now.toInstant() < due -> DoseStatus.LATER
             now.toInstant() < due + MISSED_AFTER -> DoseStatus.DUE
-            due < trackedSince -> DoseStatus.UNKNOWN
+            !isTracked(at, now) -> DoseStatus.UNKNOWN
             else -> DoseStatus.MISSED
         }
         return Dose(at, status, record?.moment.takeIf { status == DoseStatus.TAKEN })

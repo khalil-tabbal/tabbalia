@@ -5,6 +5,7 @@ import android.app.Application
 import android.content.Intent
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
@@ -104,5 +105,53 @@ class RemindersTest {
         alarms.scheduledAlarms.clear()
         ReminderReceiver().onReceive(context, Intent(Intent.ACTION_LOCKED_BOOT_COMPLETED))
         assertEquals(1, alarms.scheduledAlarms.size)
+    }
+
+    private fun move(index: Int, hour: Int) {
+        val day = now.dayOfWeek
+        reminders.saveSchedule(reminders.weeklySchedule().with(day, index, Slot(LocalTime.of(hour, 0))))
+    }
+
+    @Test
+    fun `changer un horaire deplace aussitot le prochain rappel`() {
+        move(2, 15)
+        assertEquals(today(15), nextAlarm())
+    }
+
+    @Test
+    fun `un horaire deplace dans le passe n'est pas un oubli`() {
+        move(3, 9)
+        val nine = reminders.home().today.single { it.at.hour == 9 }
+        assertEquals(DoseStatus.UNKNOWN, nine.status)
+        assertNull(reminders.onAlarm())
+        assertEquals(DoseStatus.UNKNOWN, reminders.home().today.single { it.at.hour == 9 }.status)
+    }
+
+    @Test
+    fun `une prise confirmee reste visible quand son horaire change`() {
+        now = now.withHour(13)
+        reminders.onAlarm()
+        reminders.take(lunch)
+        move(2, 14)
+        assertEquals(DoseStatus.TAKEN, reminders.home().today.single { it.at.hour == 13 }.status)
+        assertEquals(today(14), nextAlarm())
+    }
+
+    @Test
+    fun `changer un autre horaire n'arrete pas l'alarme en cours`() {
+        now = now.withHour(13)
+        reminders.onAlarm()
+        now = now.withMinute(3)
+        move(5, 21)
+        assertEquals(today(13, 10), nextAlarm())
+    }
+
+    @Test
+    fun `arreter l'horaire en cours arrete son alarme`() {
+        now = now.withHour(13)
+        reminders.onAlarm()
+        val slot = Slot(LocalTime.of(13, 0), enabled = false)
+        reminders.saveSchedule(reminders.weeklySchedule().with(now.dayOfWeek, 2, slot))
+        assertEquals(today(16), nextAlarm())
     }
 }

@@ -34,6 +34,18 @@ class Reminders(private val context: Context, private val clock: () -> ZonedDate
 
     fun snooze(at: LocalDateTime) = change { store.record(at, DoseEvent.REMINDED, clock().toInstant()) }
 
+    fun weeklySchedule(): WeeklySchedule = store.schedule()
+
+    fun saveSchedule(schedule: WeeklySchedule) {
+        val now = clock()
+        // Les oublis des anciens horaires sont notés avant de passer aux nouveaux.
+        val missed = book(now).agenda(now).newlyMissed
+        change {
+            missed.forEach { store.record(it, DoseEvent.MISSED, now.toInstant()) }
+            store.saveSchedule(schedule, now.toInstant())
+        }
+    }
+
     /** Le réveil vient de se déclencher : note les oublis et rend la prise pour laquelle sonner. */
     fun onAlarm(): LocalDateTime? {
         val now = clock()
@@ -76,8 +88,8 @@ class Reminders(private val context: Context, private val clock: () -> ZonedDate
     }
 
     private fun book(now: ZonedDateTime): DoseBook {
-        val since = store.trackedSince()
-        return DoseBook(WeeklySchedule.DEFAULT, store.records(now.toLocalDate().minusDays(DoseBook.SWEEP_DAYS)), since)
+        val records = store.records(now.toLocalDate().minusDays(DoseBook.SWEEP_DAYS))
+        return DoseBook(store.schedule(), records, store.trackedSince())
     }
 
     companion object {

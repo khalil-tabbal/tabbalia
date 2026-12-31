@@ -22,4 +22,14 @@
     <string name="problem_exact_alarms">Les rappels peuvent sonner en retard. Autorisez les alarmes.</string>
     <string name="problem_full_screen">Les rappels ne s’ouvrent pas en grand. Autorisez le plein écran.</string>
     <string name="problem_silent_alarms">Le son des alarmes est coupé. Montez le volume des alarmes.</string>
+    <string name="settings">Réglages</string>
+    <string name="back">Retour</string>
+    <string name="schedule_of">Horaires du %1$s</string>
+    <string name="slot_on">Activé</string>
+    <string name="slot_off">Arrêté</string>
+    <string name="slot_reminder">Rappel de %1$s</string>
+    <string name="slot_earlier">%1$s, 15 minutes plus tôt</string>
+    <string name="slot_later">%1$s, 15 minutes plus tard</string>
+    <string name="copy_to_all_days">Copier sur tous les jours</string>
+    <string name="copied_to_all_days">Copié sur tous les jours</string>
 </resources>
