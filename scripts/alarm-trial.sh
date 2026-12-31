@@ -130,14 +130,20 @@ sleep 3
 photo 2-alarm-locked
 
 say "Reboot, PIN not entered yet"
+# Old phones with full-disk encryption start no app before the PIN is entered: try without a PIN.
+encryption=$(adb shell getprop ro.crypto.type | tr -d '\r')
+if [[ "$encryption" != file ]]; then adb shell locksettings clear --old 1234; fi
 adb reboot
 sleep 10
 adb wait-for-device
 wait_for 900 "the phone does not reboot" booted
 become_root
-if [[ "$(adb shell getprop ro.crypto.type | tr -d '\r')" == file ]]; then
+if [[ "$encryption" == file ]]; then
   [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || fail "the phone is already unlocked"
 fi
+wait_for 60 "no alarm is scheduled after the reboot" scheduled
+# The simulated phone takes the machine's time zone at every boot.
+set_time_zone Europe/Paris
 set_clock '2027-01-14 15:59:30'
 wait_for 90 "the 16:00 alarm did not ring after the reboot" ringing
 wait_for 30 "the alarm does not show before the PIN is entered" alarm_visible
