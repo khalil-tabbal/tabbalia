@@ -29,6 +29,7 @@ photo() { adb exec-out screencap -p > "$images/$1.png"; }
 fail() {
   echo "FAILED: $*" >&2
   photo failure || true
+  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' >&2 || true
   adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
   adb shell dumpsys audio | grep -E 'state:|usage=' | tail -15 >&2 || true
   adb logcat -d -t 300 '*:W' | tail -80 >&2
@@ -62,6 +63,8 @@ tap() {
   [[ -n "${bottom:-}" ]] || return 1
   adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
 }
+# The launcher of a brand new phone can come back in front: open the app again.
+choose_france() { adb shell am start -W -n "$app/.MainActivity" > /dev/null; tap France; }
 become_root() { wait_for 60 "the simulated phone refuses adb root" is_root; }
 # contains <pattern> <text>: no "command | grep -q", unreliable with pipefail
 contains() { grep -qE "$1" <<< "$2"; }
@@ -99,6 +102,8 @@ say "Installation"
 adb wait-for-device
 wait_for 600 "the phone does not boot" booted
 become_root
+# A system slow to start can show "not responding" on top of the app.
+adb shell settings put global hide_error_dialogs 1
 # Otherwise the simulated network switches the phone back to London time.
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
@@ -109,7 +114,7 @@ adb install -r "$apk" > /dev/null
 if since 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
-wait_for 60 "France is not on screen" tap France
+wait_for 60 "France is not on screen" choose_france
 wait_for 10 "the country is not saved" equals Europe/Paris "SELECT value FROM setting WHERE name='place'"
 photo 1-home
 
@@ -175,4 +180,5 @@ set_clock '2027-01-14 19:59:30'
 wait_for 60 "the dose is not marked as missed after an hour" equals MISSED "SELECT event FROM dose WHERE $evening_dose"
 wait_for 20 "the alarm still rings after the dose is missed" silent
 
+[[ -z "$(adb logcat -d -b crash | grep "$app")" ]] || fail "the app crashed"
 say "All good. Screenshots: $images"
