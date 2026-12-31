@@ -84,7 +84,7 @@ class DoseBookTest {
 
     @Test
     fun `une prise de fin de soiree reste a confirmer apres minuit`() {
-        val late = WeeklySchedule(DayOfWeek.entries.associateWith { listOf(LocalTime.of(23, 30)) })
+        val late = WeeklySchedule(DayOfWeek.entries.associateWith { listOf(Slot(LocalTime.of(23, 30))) })
         assertEquals(
             Headline.TakeNow(Dose(planned(14, 23, 30), DUE)),
             book(schedule = late).headline(at(15, 0, 10)),

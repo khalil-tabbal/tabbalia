@@ -43,6 +43,7 @@ class HomeScreenTest {
                     onFix = { problem = null },
                     onTake = { taken = taken + (it to DoseRecord(DoseEvent.TAKEN, now.toInstant())) },
                     onUndo = { taken = taken - it },
+                    onSettings = {},
                 )
             }
         }
