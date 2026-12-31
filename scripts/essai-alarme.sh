@@ -2,7 +2,9 @@
 # Essai réel de l'alarme sur un téléphone simulé (image Android sans Google Play, qui accepte « adb root ») :
 #   1. téléphone verrouillé par un code, écran éteint, application fermée, en veille prolongée (Doze),
 #      comme posé sur une table toute la nuit : l'alarme s'ouvre en grand ;
-#   2. téléphone redémarré, code pas encore saisi : l'alarme suivante sonne aussi.
+#   2. téléphone redémarré, code pas encore saisi : l'alarme suivante sonne aussi ;
+#   3. application mise à jour, puis téléphone passé à l'heure du Japon : le rappel suit le pays choisi ;
+#   4. personne ne répond : l'alarme revient dix minutes après, puis s'arrête au bout d'une heure.
 # ATTENTION : change l'heure et le code du téléphone. Ne jamais lancer sur un vrai téléphone.
 #
 # Usage : scripts/essai-alarme.sh [app-debug.apk]
@@ -45,10 +47,25 @@ attendre() {
 demarre() { [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; }
 # Juste après un démarrage, la liaison avec le téléphone peut encore se couper : la demande est alors refaite.
 est_root() { adb root > /dev/null 2>&1; adb wait-for-device; [[ "$(adb shell id -u 2>/dev/null | tr -d '\r')" == 0 ]]; }
+# base <requête> : lit les données de l'application
+base() { adb shell "sqlite3 /data/user_de/0/$app/databases/tabbalia.db \"$1\"" | tr -d '\r'; }
+vaut() { [[ "$(base "$2")" == "$1" ]]; }
+# Heure de la prochaine alarme annoncée par Android, en millisecondes ; rien s'il n'y en a pas.
+prochaine() { adb shell dumpsys alarm | sed -n '/Next alarm clock information/,/^ *$/p' | grep -oE 'time:[0-9]+' | head -1 | cut -d: -f2 || true; }
+programmee() { [[ -n "$(prochaine)" ]]; }
+# toucher <texte> : appuie sur l'élément affiché
+toucher() {
+  local bornes
+  bornes=$(adb exec-out uiautomator dump /dev/tty | grep -oE "text=\"$1\"[^>]*bounds=\"[^\"]*" | head -1 | grep -oE '[0-9]+' | tail -4 | xargs)
+  read -r gauche haut droite bas <<< "$bornes"
+  [[ -n "${bas:-}" ]] || echec "« $1 » n'est pas à l'écran"
+  adb shell input tap $(((gauche + droite) / 2)) $(((haut + bas) / 2))
+}
 passer_root() { attendre 60 "le téléphone simulé refuse « adb root »" est_root; }
 # contient <motif> <texte> : pas de « commande | grep -q », peu fiable avec pipefail
 contient() { grep -qE "$1" <<< "$2"; }
 sonne() { contient 'isForeground=true' "$(adb shell dumpsys activity services "$app")"; }
+silencieux() { ! sonne; }
 alarme_visible() { contient 'ResumedActivity.*AlarmActivity' "$(adb shell dumpsys activity activities)"; }
 joue() { contient 'USAGE_ALARM.*state:started|state:started.*USAGE_ALARM' "$(adb shell dumpsys audio)"; }
 verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true|mShowingLockscreen=true|isStatusBarKeyguard=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
@@ -67,7 +84,7 @@ regler_fuseau() {
   if depuis 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
   [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || echec "le fuseau $1 est refusé"
 }
-regler_heure() { adb shell "date $1" > /dev/null; }
+regler_heure() { adb shell "TZ=Europe/Paris date $1" > /dev/null; }
 
 dire "Installation"
 adb wait-for-device
@@ -81,6 +98,8 @@ adb install -r "$apk" > /dev/null
 if depuis 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
+toucher France
+attendre 10 "le pays n'est pas enregistré" vaut Europe/Paris "SELECT value FROM setting WHERE name='place'"
 photo 1-accueil
 
 dire "Application fermée, téléphone verrouillé, en veille prolongée"
@@ -113,5 +132,28 @@ attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
 attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
 sleep 3
 photo 3-alarme-apres-redemarrage
+
+dire "Mise à jour de l'application"
+adb install -r "$apk" > /dev/null
+attendre 30 "aucune alarme n'est programmée après la mise à jour" programmee
+
+dire "Téléphone passé à l'heure du Japon"
+regler_fuseau Asia/Tokyo
+sleep 5
+regler_heure 011418592027.40
+sept_heures_du_soir="at='2027-01-14T19:00'"
+attendre 90 "l'alarme de 19h n'a pas sonné à l'heure du pays choisi" \
+  vaut 1 "SELECT count(*) FROM alarm WHERE $sept_heures_du_soir AND rang - due < 60000"
+attendre 20 "aucun son d'alarme à 19h" joue
+photo 4-alarme-apres-changement-de-fuseau
+
+dire "Personne ne répond"
+regler_heure 011419102027.30
+attendre 60 "l'alarme ne revient pas dix minutes après" \
+  vaut 1 "SELECT count(*) FROM dose NATURAL JOIN (SELECT at, due FROM alarm) WHERE $sept_heures_du_soir AND event='REMINDED' AND moment - due > 600000"
+attendre 20 "aucun son à la relance" joue
+regler_heure 011420002027.20
+attendre 60 "la prise n'est pas notée oubliée après une heure" vaut MISSED "SELECT event FROM dose WHERE $sept_heures_du_soir"
+attendre 20 "l'alarme sonne encore après l'oubli" silencieux
 
 dire "Tout est bon. Images : $images"
