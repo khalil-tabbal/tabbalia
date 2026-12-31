@@ -23,7 +23,18 @@ L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
 1. Chaque fonctionnalité a son ticket.
 2. Une branche et une pull request par ticket, avec `Closes #numéro`.
 3. Un changement visible ajoute sa ligne dans [CHANGELOG.md](CHANGELOG.md), sous « Non publié » (Ajouté, Modifié, Obsolète, Supprimé, Corrigé ou Sécurité). Un changement qui casse l'existant commence par « **Incompatible :** ».
-4. La CI (lint, tests, construction de l'APK) doit être verte avant de fusionner.
+4. Les commits et le titre de la pull request sont en anglais et suivent [Conventional Commits 1.0.0](https://www.conventionalcommits.org/fr/v1.0.0/). La CI vérifie leur format avec commitlint.
+5. La CI (lint, tests, construction de l'APK) doit être verte avant de fusionner.
+
+Exemples de commits :
+
+```text
+feat(alarm): let the user pick a music file
+fix(history): show doses taken after midnight on the right day
+docs: explain how to build the app
+```
+
+Les types courants sont `feat` (nouveauté), `fix` (correction), `docs`, `test`, `refactor`, `ci` et `build`. Un `!` avant les deux-points signale un changement incompatible.
 
 ## Publier une version
 
