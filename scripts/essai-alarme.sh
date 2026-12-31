@@ -29,6 +29,7 @@ photo() { adb exec-out screencap -p > "$images/$1.png"; }
 echec() {
   echo "ÉCHEC : $*" >&2
   photo echec || true
+  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' >&2 || true
   adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
   adb shell dumpsys audio | grep -E 'state:|usage=' | tail -15 >&2 || true
   adb logcat -d -t 300 '*:W' | tail -80 >&2
@@ -62,6 +63,8 @@ toucher() {
   [[ -n "${bas:-}" ]] || return 1
   adb shell input tap $(((gauche + droite) / 2)) $(((haut + bas) / 2))
 }
+# L'accueil d'un téléphone tout neuf peut repasser devant : l'application est alors rouverte.
+choisir_france() { adb shell am start -W -n "$app/.MainActivity" > /dev/null; toucher France; }
 passer_root() { attendre 60 "le téléphone simulé refuse « adb root »" est_root; }
 # contient <motif> <texte> : pas de « commande | grep -q », peu fiable avec pipefail
 contient() { grep -qE "$1" <<< "$2"; }
@@ -99,6 +102,8 @@ dire "Installation"
 adb wait-for-device
 attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
+# Un système lent à démarrer peut afficher « ne répond pas » par-dessus l'application.
+adb shell settings put global hide_error_dialogs 1
 # Sinon le réseau simulé remet le téléphone à l'heure de Londres.
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
@@ -109,7 +114,7 @@ adb install -r "$apk" > /dev/null
 if depuis 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
-attendre 60 "« France » n'est pas à l'écran" toucher France
+attendre 60 "« France » n'est pas à l'écran" choisir_france
 attendre 10 "le pays n'est pas enregistré" vaut Europe/Paris "SELECT value FROM setting WHERE name='place'"
 photo 1-accueil
 
@@ -175,4 +180,5 @@ regler_heure '2027-01-14 19:59:30'
 attendre 60 "la prise n'est pas notée oubliée après une heure" vaut MISSED "SELECT event FROM dose WHERE $sept_heures_du_soir"
 attendre 20 "l'alarme sonne encore après l'oubli" silencieux
 
+[[ -z "$(adb logcat -d -b crash | grep "$app")" ]] || echec "l'application s'est arrêtée toute seule"
 dire "Tout est bon. Images : $images"
