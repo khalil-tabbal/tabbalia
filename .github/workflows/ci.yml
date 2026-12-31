@@ -13,6 +13,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  journal:
+    name: Rappel du journal des versions
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      # Un rappel, pas un blocage : certains changements du code sont invisibles pour l'utilisateur.
+      - run: |
+          changed=$(git diff --name-only HEAD^1)
+          if grep -q '^app/src/main/' <<< "$changed" && ! grep -qx 'CHANGELOG.md' <<< "$changed"; then
+            echo "::warning file=CHANGELOG.md::L'application change. Si cela se voit à l'usage, ajoutez une ligne sous « Non publié »."
+          fi
+
   android:
     name: Lint, tests et APK
     runs-on: ubuntu-latest

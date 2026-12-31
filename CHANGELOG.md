@@ -1,0 +1,38 @@
+# Journal des versions
+
+Tous les changements visibles de Tabbalia sont notés ici, pour les personnes qui utilisent l'application.
+
+Le format suit [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), et les numéros suivent le [versionnage sémantique](https://semver.org/lang/fr/). Les versions 0.x sont des versions d'essai ; la première version publique sera la 1.0.0.
+
+## [Non publié]
+
+### Ajouté
+
+- Historique des prises par jour, par semaine et par mois
+- Choix du pays, avec une question en cas de voyage
+- Pensée positive à chaque rappel, et ajout de vos propres pensées
+- Musique de l'alarme : Vivaldi, Satie, la sonnerie simple ou un fichier du téléphone
+- Numéro de version au démarrage et en bas des réglages
+
+### Modifié
+
+- L'alarme joue *L'Hiver* de Vivaldi au lieu de la sonnerie simple, sauf si vous choisissez un autre son
+
+### Corrigé
+
+- Heure du Maroc exacte, même sur un téléphone qui n'est pas à jour
+- Bouton « Plus tard » coupé sur deux lignes sur un écran étroit au texte agrandi
+
+## [0.1.0] - 2026-12-31
+
+### Ajouté
+
+- Accueil avec un gros bouton « J'ai pris mon médicament »
+- Six rappels par défaut : 7h, 10h, 13h, 16h, 19h et 22h
+- Alarme écran verrouillé et après un redémarrage du téléphone
+- Nouveau rappel toutes les 10 minutes, puis prise notée « oubliée » après une heure
+- Horaires réglables pour chaque jour de la semaine
+- Écran de démarrage avec le logo Tabbalia
+
+[Non publié]: https://github.com/khalil-tabbal/tabbalia/compare/4f29d6523485435e42b09905dd31a17148287209...main
+[0.1.0]: https://github.com/khalil-tabbal/tabbalia/tree/4f29d6523485435e42b09905dd31a17148287209
