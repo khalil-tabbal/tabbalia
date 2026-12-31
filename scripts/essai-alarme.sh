@@ -46,6 +46,9 @@ attendre() {
 demarre() { [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; }
 # Juste après un démarrage, la liaison avec le téléphone peut encore se couper : la demande est alors refaite.
 est_root() { adb root > /dev/null 2>&1; adb wait-for-device; [[ "$(adb shell id -u 2>/dev/null | tr -d '\r')" == 0 ]]; }
+# Heure de la prochaine alarme annoncée par Android, en millisecondes ; rien s'il n'y en a pas.
+prochaine() { adb shell dumpsys alarm | sed -n '/Next alarm clock information/,/^ *$/p' | grep -oE 'time:[0-9]+' | head -1 | cut -d: -f2 || true; }
+programmee() { [[ -n "$(prochaine)" ]]; }
 passer_root() { attendre 60 "le téléphone simulé refuse « adb root »" est_root; }
 # contient <motif> <texte> : pas de « commande | grep -q », peu fiable avec pipefail
 contient() { grep -qE "$1" <<< "$2"; }
@@ -111,14 +114,20 @@ sleep 3
 photo 2-alarme-verrouillee
 
 dire "Redémarrage, code pas encore saisi"
+# Les vieux téléphones chiffrés en bloc ne lancent aucune application avant la saisie du code : essai sans code.
+chiffrement=$(adb shell getprop ro.crypto.type | tr -d '\r')
+if [[ "$chiffrement" != file ]]; then adb shell locksettings clear --old 1234; fi
 adb reboot
 sleep 10
 adb wait-for-device
 attendre 900 "le téléphone ne redémarre pas" demarre
 passer_root
-if [[ "$(adb shell getprop ro.crypto.type | tr -d '\r')" == file ]]; then
+if [[ "$chiffrement" == file ]]; then
   [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
 fi
+attendre 60 "aucune alarme n'est programmée après le redémarrage" programmee
+# Le téléphone simulé reprend le fuseau de la machine à chaque démarrage.
+regler_fuseau Europe/Paris
 regler_heure '2027-01-14 15:59:30'
 attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
 attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
