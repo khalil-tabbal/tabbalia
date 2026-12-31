@@ -54,12 +54,12 @@ equals() { [[ "$(query "$2")" == "$1" ]]; }
 # Time of the next alarm announced by Android, in milliseconds; empty if there is none.
 next_alarm() { adb shell dumpsys alarm | sed -n '/Next alarm clock information/,/^ *$/p' | grep -oE 'time:[0-9]+' | head -1 | cut -d: -f2 || true; }
 scheduled() { [[ -n "$(next_alarm)" ]]; }
-# tap <text>: taps the element showing that text
+# tap <text>: taps the element showing that text; fails if it is not there yet
 tap() {
   local bounds_found
-  bounds_found=$(adb exec-out uiautomator dump /dev/tty | grep -oE "text=\"$1\"[^>]*bounds=\"[^\"]*" | head -1 | grep -oE '[0-9]+' | tail -4 | xargs)
+  bounds_found=$(adb exec-out uiautomator dump /dev/tty | grep -oE "text=\"$1\"[^>]*bounds=\"[^\"]*" | head -1 | grep -oE '[0-9]+' | tail -4 | xargs || true)
   read -r left top right bottom <<< "$bounds_found"
-  [[ -n "${bottom:-}" ]] || fail "\"$1\" is not on screen"
+  [[ -n "${bottom:-}" ]] || return 1
   adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
 }
 become_root() { wait_for 60 "the simulated phone refuses adb root" is_root; }
@@ -85,13 +85,20 @@ set_time_zone() {
   if since 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
   [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || fail "time zone $1 is refused"
 }
-# set_clock <Paris time>. Sent as UTC: old Android 8 is sometimes one hour off because of summer time.
+# set_clock <Paris time>. Through the alarm service, like the Android settings: the "date" command leaves the
+# hardware clock behind, and the time can go back one hour.
 set_clock() {
   local wanted actual
   wanted=$(TZ=Europe/Paris date -d "$1" +%s)
-  adb shell "date -u $(date -u -d "@$wanted" +%m%d%H%M%Y.%S)" > /dev/null
-  actual=$(adb shell date +%s | tr -d '\r')
-  ((actual >= wanted && actual < wanted + 10)) || fail "the clock is not set"
+  for attempt in 1 2 3; do
+    # 2 is setTime, from before the "alarm" command could do it.
+    if since 31; then adb shell cmd alarm set-time "${wanted}000"; else adb shell service call alarm 2 i64 "${wanted}000"; fi > /dev/null
+    sleep 3
+    actual=$(adb shell date +%s | tr -d '\r')
+    if ((actual >= wanted && actual < wanted + 15)); then return; fi
+    echo "$attempt: the clock went back to $(adb shell date | tr -d '\r')"
+  done
+  fail "the clock is not set"
 }
 
 say "Installation"
@@ -106,7 +113,7 @@ adb install -r "$apk" > /dev/null
 if since 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
-tap France
+wait_for 60 "France is not on screen" tap France
 wait_for 10 "the country is not saved" equals Europe/Paris "SELECT value FROM setting WHERE name='place'"
 photo 1-home
 
@@ -118,7 +125,7 @@ adb shell input keyevent SLEEP
 sleep 3
 enter_doze
 # Android leaves Doze by itself shortly before an alarm clock, so the state is not checked again.
-set_clock '2027-01-14 12:59:40'
+set_clock '2027-01-14 12:59:30'
 wait_for 90 "the 13:00 alarm did not ring" ringing
 wait_for 30 "the alarm does not show on the locked screen" alarm_visible
 locked || fail "the phone was not locked"
@@ -135,7 +142,7 @@ become_root
 if [[ "$(adb shell getprop ro.crypto.type | tr -d '\r')" == file ]]; then
   [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || fail "the phone is already unlocked"
 fi
-set_clock '2027-01-14 15:59:40'
+set_clock '2027-01-14 15:59:30'
 wait_for 90 "the 16:00 alarm did not ring after the reboot" ringing
 wait_for 30 "the alarm does not show before the PIN is entered" alarm_visible
 sleep 3
@@ -148,7 +155,7 @@ wait_for 30 "no alarm is scheduled after the update" scheduled
 say "Phone switched to Japan time"
 set_time_zone Asia/Tokyo
 sleep 5
-set_clock '2027-01-14 18:59:40'
+set_clock '2027-01-14 18:59:30'
 evening_dose="at='2027-01-14T19:00'"
 wait_for 90 "the 19:00 alarm did not ring at the chosen country's time" \
   equals 1 "SELECT count(*) FROM alarm WHERE $evening_dose AND rang - due < 60000"
@@ -156,11 +163,11 @@ wait_for 20 "no alarm sound at 19:00" playing
 photo 4-alarm-after-time-zone-change
 
 say "Nobody answers"
-set_clock '2027-01-14 19:10:30'
+set_clock '2027-01-14 19:10:20'
 wait_for 60 "the alarm does not come back ten minutes later" \
   equals 1 "SELECT count(*) FROM dose NATURAL JOIN (SELECT at, due FROM alarm) WHERE $evening_dose AND event='REMINDED' AND moment - due > 600000"
 wait_for 20 "no sound when the alarm comes back" playing
-set_clock '2027-01-14 19:59:40'
+set_clock '2027-01-14 19:59:30'
 wait_for 60 "the dose is not marked as missed after an hour" equals MISSED "SELECT event FROM dose WHERE $evening_dose"
 wait_for 20 "the alarm still rings after the dose is missed" silent
 
