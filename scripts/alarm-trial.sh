@@ -85,27 +85,23 @@ set_time_zone() {
   if since 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
   [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || fail "time zone $1 is refused"
 }
-# set_clock <Paris time>. Through the alarm service, like the Android settings: the "date" command leaves the
-# hardware clock behind, and the time can go back one hour.
+# set_clock <Paris time>, whatever the phone's time zone
 set_clock() {
   local wanted actual
   wanted=$(TZ=Europe/Paris date -d "$1" +%s)
-  for attempt in 1 2 3; do
-    # 2 is setTime, from before the "alarm" command could do it.
-    if since 31; then adb shell cmd alarm set-time "${wanted}000"; else adb shell service call alarm 2 i64 "${wanted}000"; fi > /dev/null
-    sleep 3
-    actual=$(adb shell date +%s | tr -d '\r')
-    if ((actual >= wanted && actual < wanted + 15)); then return; fi
-    echo "$attempt: the clock went back to $(adb shell date | tr -d '\r')"
-  done
-  fail "the clock is not set"
+  # 2 is setTime, from before the "alarm" command could do it.
+  if since 31; then adb shell cmd alarm set-time "${wanted}000"; else adb shell service call alarm 2 i64 "${wanted}000"; fi > /dev/null
+  actual=$(adb shell date +%s | tr -d '\r')
+  ((actual >= wanted && actual < wanted + 10)) || fail "the clock is not set"
 }
 
 say "Installation"
 adb wait-for-device
 wait_for 600 "the phone does not boot" booted
 become_root
+# Otherwise the simulated network switches the phone back to London time.
 adb shell settings put global auto_time 0
+adb shell settings put global auto_time_zone 0
 set_time_zone Europe/Paris
 # Two hours before the alarm: with less than thirty minutes left, Android refuses Doze.
 set_clock '2027-01-14 11:00:00'
