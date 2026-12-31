@@ -56,8 +56,15 @@ jobs:
           path: app/build/reports
 
   alarme:
-    name: Alarme sur un téléphone simulé
+    name: Alarme sur un téléphone simulé (Android ${{ matrix.android }})
     needs: android
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: 8, api: 26 } # la plus ancienne version acceptée
+          - { android: 12, api: 31 } # premières restrictions sur les alarmes exactes
+          - { android: 16, api: 36 }
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -74,12 +81,12 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 36
+          api-level: ${{ matrix.api }}
           arch: x86_64
           profile: pixel_5
           script: scripts/essai-alarme.sh app-debug.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: essai-alarme
+          name: essai-alarme-android-${{ matrix.android }}
           path: app/build/essai-alarme

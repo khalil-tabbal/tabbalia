@@ -18,6 +18,10 @@ if [[ "$(adb shell getprop ro.kernel.qemu)$(adb shell getprop ro.boot.qemu)" != 
   exit 1
 fi
 
+# Certaines commandes n'existent pas sur les anciens Android.
+version=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+depuis() { ((version >= $1)); }
+
 dire() { printf '\n== %s\n' "$*"; }
 photo() { adb exec-out screencap -p > "$images/$1.png"; }
 echec() {
@@ -47,15 +51,21 @@ contient() { grep -qE "$1" <<< "$2"; }
 sonne() { contient 'isForeground=true' "$(adb shell dumpsys activity services "$app")"; }
 alarme_visible() { contient 'ResumedActivity.*AlarmActivity' "$(adb shell dumpsys activity activities)"; }
 joue() { contient 'USAGE_ALARM.*state:started|state:started.*USAGE_ALARM' "$(adb shell dumpsys audio)"; }
-verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
+verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true|mShowingLockscreen=true|isStatusBarKeyguard=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
 
 en_veille() { [[ "$(adb shell dumpsys deviceidle get deep | tr -d '\r')" == IDLE ]]; }
 # Débranché, et application classée parmi celles qu'on n'ouvre presque jamais.
 endormir() {
   adb shell dumpsys battery unplug
-  adb shell am set-standby-bucket "$app" rare
+  if depuis 28; then adb shell am set-standby-bucket "$app" rare; fi
+  adb shell dumpsys deviceidle enable all
   adb shell dumpsys deviceidle force-idle
   en_veille || echec "le téléphone n'entre pas en veille prolongée"
+}
+regler_fuseau() {
+  # 3 : « setTimeZone », avant que la commande « alarm » n'existe.
+  if depuis 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
+  [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || echec "le fuseau $1 est refusé"
 }
 regler_heure() { adb shell "date $1" > /dev/null; }
 
@@ -64,11 +74,11 @@ adb wait-for-device
 attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
 adb shell settings put global auto_time 0
-adb shell cmd alarm set-timezone Europe/Paris
+regler_fuseau Europe/Paris
 # Deux heures avant l'alarme : à moins de trente minutes, Android refuse la veille prolongée.
 regler_heure 011411002027.00
 adb install -r "$apk" > /dev/null
-adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
+if depuis 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
 photo 1-accueil
@@ -95,7 +105,9 @@ sleep 10
 adb wait-for-device
 attendre 900 "le téléphone ne redémarre pas" demarre
 passer_root
-[[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
+if [[ "$(adb shell getprop ro.crypto.type | tr -d '\r')" == file ]]; then
+  [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
+fi
 regler_heure 011415592027.40
 attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
 attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
