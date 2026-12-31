@@ -139,5 +139,5 @@ attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
 sleep 3
 photo 3-alarme-apres-redemarrage
 
-[[ -z "$(adb logcat -d -b crash | grep "$app")" ]] || echec "l'application s'est arrêtée toute seule"
+! contient "$app" "$(adb logcat -d -b crash)" || echec "l'application s'est arrêtée toute seule"
 dire "Tout est bon. Images : $images"
