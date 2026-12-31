@@ -63,8 +63,14 @@ tap() {
   [[ -n "${bottom:-}" ]] || return 1
   adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
 }
-# The launcher of a brand new phone can come back in front: open the app again.
-choose_france() { adb shell am start -W -n "$app/.MainActivity" > /dev/null; tap France; }
+# On a first boot, the slow Android launcher can cover the app with "not responding".
+choose_france() {
+  local stuck
+  stuck=$(adb shell dumpsys window | grep -oE 'mCurrentFocus=.*Application Not Responding: [a-z0-9.]+' | grep -oE '[a-z0-9.]+$' | head -1 || true)
+  if [[ -n "$stuck" && "$stuck" != "$app" ]]; then adb shell am force-stop "$stuck"; fi
+  adb shell am start -W -n "$app/.MainActivity" > /dev/null
+  tap France
+}
 become_root() { wait_for 60 "the simulated phone refuses adb root" is_root; }
 # contains <pattern> <text>: no "command | grep -q", unreliable with pipefail
 contains() { grep -qE "$1" <<< "$2"; }
@@ -102,8 +108,6 @@ say "Installation"
 adb wait-for-device
 wait_for 600 "the phone does not boot" booted
 become_root
-# A system slow to start can show "not responding" on top of the app.
-adb shell settings put global hide_error_dialogs 1
 # Otherwise the simulated network switches the phone back to London time.
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
