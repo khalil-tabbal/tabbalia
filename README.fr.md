@@ -31,7 +31,8 @@ L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
 7. [detekt](https://detekt.dev/) cherche les erreurs dans le code Kotlin. Les exceptions vont dans `detekt.yml`, avec leur raison.
 8. `./gradlew koverHtmlReportDebug` montre le code qu'aucun test n'exécute, dans `app/build/reports/kover/`. La CI garde le même rapport. Le service et l'écran de l'alarme sont vérifiés par l'essai d'alarme.
 9. [Renovate](https://docs.renovatebot.com/) propose les mises à jour des bibliothèques et des actions, selon `renovate.json`. Une personne les relit et les fusionne.
-10. La CI (detekt, lint, tests, construction de l'APK) doit être verte avant de fusionner.
+10. [MobSF](https://github.com/MobSF/Mobile-Security-Framework-MobSF) analyse l'application dans la CI, et un test fige la liste des autorisations Android.
+11. La CI (detekt, lint, tests, construction de l'APK) doit être verte avant de fusionner.
 
 Exemples de commits :
 
