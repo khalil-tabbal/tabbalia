@@ -180,5 +180,5 @@ set_clock '2027-01-14 19:59:30'
 wait_for 60 "the dose is not marked as missed after an hour" equals MISSED "SELECT event FROM dose WHERE $evening_dose"
 wait_for 20 "the alarm still rings after the dose is missed" silent
 
-[[ -z "$(adb logcat -d -b crash | grep "$app")" ]] || fail "the app crashed"
+! contains "$app" "$(adb logcat -d -b crash)" || fail "the app crashed"
 say "All good. Screenshots: $images"
