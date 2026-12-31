@@ -29,6 +29,9 @@ class ReminderReceiver : BroadcastReceiver() {
                 AlarmService.stop(context)
             }
 
+            Intent.ACTION_TIMEZONE_CHANGED ->
+                if (reminders.onPhoneZoneChanged()) TravelNotification.show(context) else TravelNotification.cancel(context)
+
             else -> reminders.schedule()
         }
     }

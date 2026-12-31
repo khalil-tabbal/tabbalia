@@ -9,6 +9,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.ZoneOffset
 
 /**
  * Ce qui est arrivé à chaque prise, gardé sur le téléphone.
@@ -17,10 +18,11 @@ import java.time.LocalTime
  * nocturne, l'alarme du matin doit savoir quoi faire même si personne n'a saisi le code.
  */
 class DoseStore(context: Context) :
-    SQLiteOpenHelper(context.createDeviceProtectedStorageContext(), "tabbalia.db", null, 1) {
+    SQLiteOpenHelper(context.createDeviceProtectedStorageContext(), "tabbalia.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE dose (at TEXT PRIMARY KEY, event TEXT NOT NULL, moment INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE dose (at TEXT PRIMARY KEY, event TEXT NOT NULL, moment INTEGER NOT NULL, offset INTEGER)")
+        db.execSQL(SETTING)
         db.execSQL("CREATE TABLE tracking (since INTEGER NOT NULL)")
         db.insertOrThrow("tracking", null, ContentValues().apply { put("since", System.currentTimeMillis()) })
         db.execSQL(
@@ -30,7 +32,28 @@ class DoseStore(context: Context) :
         db.writeSlots(WeeklySchedule.DEFAULT)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE dose ADD COLUMN offset INTEGER")
+            db.execSQL(SETTING)
+        }
+    }
+
+    fun setting(name: String): String? =
+        readableDatabase.rawQuery("SELECT value FROM setting WHERE name = ?", arrayOf(name)).use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+
+    /** Tous les réglages sont écrits ensemble, ou aucun. */
+    fun saveSettings(vararg settings: Pair<String, String>) = writableDatabase.transaction {
+        settings.forEach { (name, value) ->
+            val row = ContentValues().apply {
+                put("name", name)
+                put("value", value)
+            }
+            replaceOrThrow("setting", null, row)
+        }
+    }
 
     fun trackedSince(): Instant =
         readableDatabase.rawQuery("SELECT since FROM tracking", null).use {
@@ -78,23 +101,28 @@ class DoseStore(context: Context) :
 
     /** Prises prévues à partir du jour [from]. */
     fun records(from: LocalDate): Map<LocalDateTime, DoseRecord> =
-        readableDatabase.rawQuery("SELECT at, event, moment FROM dose WHERE at >= ?", arrayOf(from.toString())).use {
+        readableDatabase.rawQuery("SELECT at, event, moment, offset FROM dose WHERE at >= ?", arrayOf(from.toString())).use {
             buildMap {
                 while (it.moveToNext()) {
                     put(
                         LocalDateTime.parse(it.getString(0)),
-                        DoseRecord(DoseEvent.valueOf(it.getString(1)), Instant.ofEpochMilli(it.getLong(2))),
+                        DoseRecord(
+                            DoseEvent.valueOf(it.getString(1)),
+                            Instant.ofEpochMilli(it.getLong(2)),
+                            if (it.isNull(3)) null else ZoneOffset.ofTotalSeconds(it.getInt(3)),
+                        ),
                     )
                 }
             }
         }
 
     /** Une prise confirmée le reste, avec l'heure du premier appui, jusqu'à [undo]. */
-    fun record(at: LocalDateTime, event: DoseEvent, moment: Instant) {
+    fun record(at: LocalDateTime, event: DoseEvent, moment: Instant, offset: ZoneOffset? = null) {
         val row = ContentValues().apply {
             put("at", at.toString())
             put("event", event.name)
             put("moment", moment.toEpochMilli())
+            put("offset", offset?.totalSeconds)
         }
         // Pas de « ON CONFLICT DO UPDATE » : le SQLite d'Android 8 à 10 ne le connaît pas.
         writableDatabase.transaction {
@@ -120,5 +148,9 @@ class DoseStore(context: Context) :
         } finally {
             endTransaction()
         }
+    }
+
+    private companion object {
+        const val SETTING = "CREATE TABLE setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)"
     }
 }

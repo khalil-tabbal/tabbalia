@@ -52,4 +52,18 @@
     </plurals>
     <string name="legend_missed">Oubli</string>
     <string name="taken_at_short">Pris à\u00A0%1$s</string>
+    <string name="country">Pays</string>
+    <string name="country_of">Pays\u00A0: %1$s</string>
+    <string name="country_unknown">à choisir</string>
+    <string name="chosen_country">votre pays</string>
+    <string name="where_are_you">Dans quel pays êtes-vous\u00A0?</string>
+    <string name="country_explained">Les rappels sonnent à l’heure du pays choisi.</string>
+    <string name="other_country">Autre pays</string>
+    <string name="travel_question">Avez-vous changé de pays\u00A0? Votre téléphone indique %2$s (%1$s). Les rappels suivent encore l’heure d’avant (%3$s).</string>
+    <string name="travel_yes">Changer pour\u00A0: %1$s</string>
+    <string name="travel_no">Garder\u00A0: %1$s</string>
+    <string name="wrong_hour">Votre téléphone affiche %1$s, mais il est %2$s (%3$s). Les rappels sonnent à la bonne heure.</string>
+    <string name="travel_notification">Vous avez changé de pays\u00A0?</string>
+    <string name="travel_notification_text">Touchez ici pour régler l’heure des rappels.</string>
+    <string name="channel_travel">Changement de pays</string>
 </resources>

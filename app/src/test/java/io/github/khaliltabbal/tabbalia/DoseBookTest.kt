@@ -66,7 +66,7 @@ class DoseBookTest {
     fun `apres confirmation l'accueil dit l'heure et la prochaine prise`() {
         val takenAt = at(14, 13, 2)
         assertEquals(
-            Headline.JustTaken(Dose(planned(14, 13), TAKEN, takenAt.toInstant()), next = at(14, 16)),
+            Headline.JustTaken(Dose(planned(14, 13), TAKEN, takenAt.toLocalTime()), next = at(14, 16)),
             book(planned(14, 13) to takenAt).headline(at(14, 13, 2)),
         )
     }

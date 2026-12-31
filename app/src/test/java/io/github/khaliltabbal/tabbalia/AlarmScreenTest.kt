@@ -55,7 +55,7 @@ class AlarmScreenTest {
 
     @Test
     fun `apres confirmation on peut annuler ou fermer`() {
-        show(Headline.JustTaken(Dose(lunch, DoseStatus.TAKEN, now.toInstant()), now.withHour(16).withMinute(0)))
+        show(Headline.JustTaken(Dose(lunch, DoseStatus.TAKEN, now.toLocalTime()), now.withHour(16).withMinute(0)))
         compose.capture("alarme-pris")
         compose.onNodeWithText("Annuler, je me suis trompé").performClick()
         compose.onNodeWithText("Fermer").performClick()

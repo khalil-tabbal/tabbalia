@@ -55,7 +55,7 @@ fun AlarmScreen(
 
         is Headline.JustTaken -> Page(Palette.Blue, Color.White) {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                BigText(stringResource(R.string.taken_at, headline.dose.takenAt!!.hourIn(state.now.zone)), 44.sp)
+                BigText(stringResource(R.string.taken_at, headline.dose.takenAt!!.asHour()), 44.sp)
                 NextDose(headline.next, state.now)
             }
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {

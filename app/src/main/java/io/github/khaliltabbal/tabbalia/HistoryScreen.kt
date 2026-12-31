@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.TextStyle
 import java.util.Locale
@@ -79,7 +78,7 @@ fun HistoryScreen(
             }
             BigText(view.title(first), 26.sp)
             when (view) {
-                HistoryView.DAY -> DayDetail(shown.single(), now.zone)
+                HistoryView.DAY -> DayDetail(shown.single())
                 HistoryView.WEEK -> Week(shown, today, open)
                 HistoryView.MONTH -> Month(shown, today, open)
             }
@@ -99,7 +98,7 @@ fun HistoryScreen(
 }
 
 @Composable
-private fun DayDetail(day: HistoryDay, zone: ZoneId) {
+private fun DayDetail(day: HistoryDay) {
     if (day.doses.isEmpty()) {
         Text(stringResource(R.string.nothing_recorded), fontSize = 22.sp, lineHeight = 30.sp)
         return
@@ -120,7 +119,7 @@ private fun DayDetail(day: HistoryDay, zone: ZoneId) {
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     BigText(dose.at.toLocalTime().asHour(), 30.sp)
-                    val detail = dose.takenAt?.let { stringResource(R.string.taken_at_short, it.hourIn(zone)) }
+                    val detail = dose.takenAt?.let { stringResource(R.string.taken_at_short, it.asHour()) }
                     Text(
                         detail ?: stringResource(word),
                         fontSize = 22.sp,

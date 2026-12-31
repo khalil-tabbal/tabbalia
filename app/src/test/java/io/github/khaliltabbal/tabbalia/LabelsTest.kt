@@ -34,9 +34,9 @@ class LabelsTest {
 
     @Test
     fun `l'horloge nomme le pays et le decalage`() {
-        assertEquals("France : 14h00 (GMT+1)", at(14, 14, zone = "Europe/Paris").asClock())
-        assertEquals("Canada : 9h05 (GMT-5)", at(14, 9, 5, "America/Toronto").asClock())
-        assertEquals("13h00 (GMT)", at(14, 13).asClock())
+        assertEquals("France : 14h00 (GMT+1)", at(14, 14, zone = "Europe/Paris").asClock("France"))
+        assertEquals("Canada : 9h05 (GMT-5)", at(14, 9, 5, "America/Toronto").asClock("Canada"))
+        assertEquals("13h00 (GMT)", at(14, 13).asClock(null))
     }
 
     @Test

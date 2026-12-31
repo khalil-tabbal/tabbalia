@@ -165,4 +165,69 @@ class RemindersTest {
         assertEquals(DoseStatus.TAKEN, day.doses.single { it.at == lunch }.status)
         assertTrue(reminders.historyStart() <= lunch.toLocalDate())
     }
+
+    private fun flyTo(zone: String) {
+        now = now.withZoneSameInstant(ZoneId.of(zone))
+    }
+
+    @Test
+    fun `les rappels suivent le pays choisi et pas le telephone`() {
+        now = now.minusHours(2)
+        reminders.choosePlace(Place.FRANCE)
+        flyTo("America/New_York")
+        reminders.schedule()
+        assertEquals(LocalTime.of(13, 0), nextAlarm().atZone(ZoneId.of("Europe/Paris")).toLocalTime())
+    }
+
+    @Test
+    fun `un voyage pose la question une seule fois par pays`() {
+        reminders.choosePlace(Place.FRANCE)
+        flyTo("Europe/Paris")
+        assertEquals(false, reminders.onPhoneZoneChanged())
+        flyTo("America/New_York")
+        assertEquals(true, reminders.onPhoneZoneChanged())
+        reminders.stayHere()
+        assertNull(reminders.home().clockAlert)
+        flyTo("Europe/Paris")
+        reminders.onPhoneZoneChanged()
+        flyTo("America/New_York")
+        assertEquals(true, reminders.onPhoneZoneChanged())
+        reminders.choosePlace(reminders.phonePlace())
+        assertNull(reminders.home().clockAlert)
+    }
+
+    @Test
+    fun `une heure sautee en voyageant sonne a l'arrivee`() {
+        reminders.choosePlace(Place("Europe/London"))
+        now = now.withZoneSameInstant(ZoneId.of("Europe/London")).withHour(12).withMinute(30)
+        // Il est 14h30 à Helsinki : 13h n'a jamais existé pour cette personne.
+        reminders.choosePlace(Place("Europe/Helsinki"))
+        assertEquals(lunch, reminders.onAlarm())
+        assertEquals(DoseStatus.DUE, reminders.home().today[2].status)
+        now = now.plusHours(1)
+        reminders.onAlarm()
+        assertEquals(DoseStatus.MISSED, reminders.home().today[2].status)
+    }
+
+    @Test
+    fun `une prise deja confirmee ne revient pas apres un voyage vers l'ouest`() {
+        reminders.choosePlace(Place.FRANCE)
+        now = now.withZoneSameInstant(ZoneId.of("Europe/Paris")).withHour(13).withMinute(2)
+        reminders.take(lunch)
+        reminders.choosePlace(Place("Europe/London"))
+        assertEquals(LocalTime.of(12, 2), reminders.home().now.toLocalTime())
+        val dose = reminders.home().today[2]
+        assertEquals(DoseStatus.TAKEN to LocalTime.of(13, 2), dose.status to dose.takenAt)
+        assertEquals(16, (reminders.home().headline as Headline.JustTaken).next?.hour)
+        assertEquals(LocalTime.of(16, 0), nextAlarm().atZone(ZoneId.of("Europe/London")).toLocalTime())
+    }
+
+    @Test
+    fun `un telephone a l'ancienne heure du Maroc est signale`() {
+        reminders.choosePlace(Place.MOROCCO_PLACE)
+        val outdated = ZoneId.of("Africa/Casablanca").rules.getOffset(Instant.parse("2027-01-14T12:00:00Z")).totalSeconds != 0
+        flyTo("Africa/Casablanca")
+        assertEquals(outdated, reminders.home().clockAlert is ClockAlert.WrongHour)
+        assertEquals(0, reminders.home().now.offset.totalSeconds)
+    }
 }

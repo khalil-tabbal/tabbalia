@@ -13,9 +13,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import java.time.LocalDate
 
-private enum class Page { HOME, HISTORY, SETTINGS }
+private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY }
 
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -31,22 +30,37 @@ class MainActivity : ComponentActivity() {
         setContent {
             TabbaliaTheme {
                 var page by rememberSaveable { mutableStateOf(Page.HOME) }
-                BackHandler(page != Page.HOME) { page = Page.HOME }
+                BackHandler(page != Page.HOME) { page = if (page == Page.COUNTRY) Page.SETTINGS else Page.HOME }
+                val state = rememberHomeState(reminders)
+                if (state.chosen == null || page == Page.COUNTRY) {
+                    CountryScreen(
+                        state.now,
+                        state.chosen,
+                        phone = reminders.phonePlace(),
+                        onPick = {
+                            choosePlace(it)
+                            if (page == Page.COUNTRY) page = Page.SETTINGS
+                        },
+                        onBack = { page = Page.SETTINGS },
+                    )
+                    return@TabbaliaTheme
+                }
                 if (page == Page.SETTINGS) {
                     var schedule by remember { mutableStateOf(reminders.weeklySchedule()) }
                     SettingsScreen(
                         schedule,
-                        today = remember { LocalDate.now().dayOfWeek },
+                        today = remember { state.now.dayOfWeek },
+                        country = state.country,
                         onChange = {
                             schedule = it
                             reminders.saveSchedule(it)
                             AlarmService.stopIfDone(this)
                         },
+                        onCountry = { page = Page.COUNTRY },
                         onBack = { page = Page.HOME },
                     )
                     return@TabbaliaTheme
                 }
-                val state = rememberHomeState(reminders)
                 if (page == Page.HISTORY) {
                     HistoryScreen(
                         state.now,
@@ -60,6 +74,11 @@ class MainActivity : ComponentActivity() {
                     state,
                     problem = remember(state) { Problem.first(this) },
                     onFix = { startActivity(it.fix(this)) },
+                    onMove = ::choosePlace,
+                    onStay = {
+                        reminders.stayHere()
+                        TravelNotification.cancel(this)
+                    },
                     onTake = {
                         reminders.take(it)
                         AlarmService.stop(this)
@@ -70,6 +89,12 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun choosePlace(place: Place) {
+        reminders.choosePlace(place)
+        AlarmService.stopIfDone(this)
+        TravelNotification.cancel(this)
     }
 
     override fun onResume() {
