@@ -1,61 +1,45 @@
 package io.github.khaliltabbal.tabbalia
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import java.time.Instant
-import java.time.ZonedDateTime
-import kotlinx.coroutines.delay
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.remember
 
 class MainActivity : ComponentActivity() {
-    private val store by lazy { DoseStore(this) }
-    private var state by mutableStateOf<HomeState?>(null)
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        reminders.schedule()
+        if (savedInstanceState == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // Android n'affiche la question qu'une ou deux fois ; ensuite, l'accueil guide vers le réglage.
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent {
             TabbaliaTheme {
-                state?.let { home ->
-                    HomeScreen(
-                        home,
-                        onTake = { store.take(it, Instant.now()); refresh() },
-                        onUndo = { store.undo(it); refresh() },
-                    )
-                }
-            }
-            LaunchedEffect(Unit) {
-                // L'heure affichée suit l'horloge, et l'écran se met à jour en revenant dans l'application.
-                repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    while (true) {
-                        refresh()
-                        delay(MINUTE - System.currentTimeMillis() % MINUTE)
-                    }
-                }
+                val state = rememberHomeState(reminders)
+                HomeScreen(
+                    state,
+                    problem = remember(state) { Problem.first(this) },
+                    onFix = { startActivity(it.fix(this)) },
+                    onTake = {
+                        reminders.take(it)
+                        AlarmService.stop(this)
+                    },
+                    onUndo = reminders::undo,
+                )
             }
         }
     }
 
-    override fun onDestroy() {
-        store.close()
-        super.onDestroy()
-    }
-
-    private fun refresh() {
-        val now = ZonedDateTime.now()
-        val today = now.toLocalDate()
-        val book = DoseBook(WeeklySchedule.DEFAULT, store.taken(today.minusDays(1), today), store.trackedSince())
-        state = HomeState(now, book.headline(now), book.dosesOn(today, now))
-    }
-
-    private companion object {
-        const val MINUTE = 60_000L
+    override fun onResume() {
+        super.onResume()
+        // Une autorisation a pu changer dans les réglages du téléphone.
+        reminders.schedule()
     }
 }

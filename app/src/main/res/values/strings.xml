@@ -13,4 +13,13 @@
     <string name="status_due">À prendre</string>
     <string name="status_later">Plus tard</string>
     <string name="status_unknown">Passé</string>
+    <string name="snooze">Rappeler dans 10 minutes</string>
+    <string name="close">Fermer</string>
+    <string name="dose_of">Médicament de %1$s</string>
+    <string name="channel_reminders">Rappels de médicaments</string>
+    <string name="fix">Corriger</string>
+    <string name="problem_notifications">Les rappels ne peuvent pas s’afficher. Autorisez les notifications.</string>
+    <string name="problem_exact_alarms">Les rappels peuvent sonner en retard. Autorisez les alarmes.</string>
+    <string name="problem_full_screen">Les rappels ne s’ouvrent pas en grand. Autorisez le plein écran.</string>
+    <string name="problem_silent_alarms">Le son des alarmes est coupé. Montez le volume des alarmes.</string>
 </resources>

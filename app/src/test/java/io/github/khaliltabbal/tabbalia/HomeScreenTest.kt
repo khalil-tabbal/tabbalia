@@ -1,21 +1,16 @@
 package io.github.khaliltabbal.tabbalia
 
-import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
-import java.io.File
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -35,7 +30,8 @@ class HomeScreenTest {
     val compose = createComposeRule()
 
     private var now by mutableStateOf(ZonedDateTime.of(2027, 1, 14, 13, 2, 0, 0, ZoneId.of("Europe/Paris")))
-    private var taken by mutableStateOf(mapOf<LocalDateTime, Instant>())
+    private var taken by mutableStateOf(mapOf<LocalDateTime, DoseRecord>())
+    private var problem by mutableStateOf<Problem?>(null)
 
     private fun show(fontScale: Float = 1f) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -43,7 +39,9 @@ class HomeScreenTest {
                 val book = DoseBook(WeeklySchedule.DEFAULT, taken, Instant.EPOCH)
                 HomeScreen(
                     HomeState(now, book.headline(now), book.dosesOn(now.toLocalDate(), now)),
-                    onTake = { taken = taken + (it to now.toInstant()) },
+                    problem = problem,
+                    onFix = { problem = null },
+                    onTake = { taken = taken + (it to DoseRecord(DoseEvent.TAKEN, now.toInstant())) },
                     onUndo = { taken = taken - it },
                 )
             }
@@ -80,11 +78,15 @@ class HomeScreenTest {
         capture("accueil-grand-texte-bas")
     }
 
-    /** Images dans app/build/captures, pour comparer l'écran à la maquette. */
-    private fun capture(name: String) {
-        val file = File("build/captures/$name.png").apply { parentFile!!.mkdirs() }
-        file.outputStream().use {
-            compose.onRoot().captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
+    @Test
+    fun `un reglage qui bloque les rappels est signale et se corrige`() {
+        problem = Problem.NOTIFICATIONS
+        show()
+        compose.onNodeWithText("Les rappels ne peuvent pas s’afficher. Autorisez les notifications.").assertIsDisplayed()
+        capture("accueil-reglage-manquant")
+        compose.onNodeWithText("Corriger").performClick()
+        compose.onNodeWithText("Corriger").assertDoesNotExist()
     }
+
+    private fun capture(name: String) = compose.capture(name)
 }

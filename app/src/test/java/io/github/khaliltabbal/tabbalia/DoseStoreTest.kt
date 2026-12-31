@@ -1,6 +1,8 @@
 package io.github.khaliltabbal.tabbalia
 
 import android.app.Application
+import io.github.khaliltabbal.tabbalia.DoseEvent.REMINDED
+import io.github.khaliltabbal.tabbalia.DoseEvent.TAKEN
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -24,30 +26,32 @@ class DoseStoreTest {
 
     @Test
     fun `une prise survit a la fermeture de l'application`() {
-        store.take(lunch, now)
+        store.record(lunch, TAKEN, now)
         store.close()
         val reopened = DoseStore(context)
-        assertEquals(mapOf(lunch to now), reopened.taken(day, day))
+        assertEquals(mapOf(lunch to DoseRecord(TAKEN, now)), reopened.records(day))
         reopened.close()
     }
 
     @Test
-    fun `un double appui garde la premiere heure`() {
-        store.take(lunch, now)
-        store.take(lunch, now.plusSeconds(30))
-        assertEquals(mapOf(lunch to now), store.taken(day, day))
+    fun `une prise confirmee garde la premiere heure`() {
+        store.record(lunch, REMINDED, now.minusSeconds(120))
+        store.record(lunch, TAKEN, now)
+        store.record(lunch, TAKEN, now.plusSeconds(30))
+        store.record(lunch, REMINDED, now.plusSeconds(60))
+        assertEquals(mapOf(lunch to DoseRecord(TAKEN, now)), store.records(day))
     }
 
     @Test
-    fun `une confirmation peut etre annulee`() {
-        store.take(lunch, now)
-        store.undo(lunch)
-        assertEquals(emptyMap<LocalDateTime, Instant>(), store.taken(day, day))
+    fun `une confirmation annulee redevient a confirmer`() {
+        store.record(lunch, TAKEN, now)
+        store.undo(lunch, now.plusSeconds(5))
+        assertEquals(mapOf(lunch to DoseRecord(REMINDED, now.plusSeconds(5))), store.records(day))
     }
 
     @Test
-    fun `seuls les jours demandes sont lus`() {
-        listOf(13L, 14L, 15L).forEach { store.take(lunch.plusDays(it - 14), now) }
-        assertEquals(setOf(lunch), store.taken(day, day).keys)
+    fun `les jours precedents ne sont pas lus`() {
+        listOf(13L, 14L, 15L).forEach { store.record(lunch.plusDays(it - 14), TAKEN, now) }
+        assertEquals(setOf(lunch, lunch.plusDays(1)), store.records(day).keys)
     }
 }

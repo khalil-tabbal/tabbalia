@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Essai réel de l'alarme sur un téléphone simulé (image Android sans Google Play, qui accepte « adb root ») :
+#   1. téléphone verrouillé par un code, écran éteint, application fermée : l'alarme s'ouvre en grand ;
+#   2. téléphone redémarré, code pas encore saisi : l'alarme suivante sonne aussi.
+# ATTENTION : change l'heure et le code du téléphone. Ne jamais lancer sur un vrai téléphone.
+#
+# Usage : scripts/essai-alarme.sh [app-debug.apk]
+set -euo pipefail
+
+apk="${1:-app/build/outputs/apk/debug/app-debug.apk}"
+app=io.github.khaliltabbal.tabbalia
+images=app/build/essai-alarme
+mkdir -p "$images"
+
+if [[ "$(adb shell getprop ro.kernel.qemu)$(adb shell getprop ro.boot.qemu)" != *1* ]]; then
+  echo "Refus : ceci n'est pas un téléphone simulé." >&2
+  exit 1
+fi
+
+dire() { printf '\n== %s\n' "$*"; }
+photo() { adb exec-out screencap -p > "$images/$1.png"; }
+echec() {
+  echo "ÉCHEC : $*" >&2
+  photo echec || true
+  adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
+  adb logcat -d -t 300 '*:W' | tail -80 >&2
+  exit 1
+}
+
+# attendre <secondes> <message d'échec> <commande…>
+attendre() {
+  local limite=$((SECONDS + $1)) message="$2"
+  shift 2
+  until "$@"; do
+    ((SECONDS < limite)) || echec "$message"
+    sleep 2
+  done
+}
+
+demarre() { [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; }
+# contient <motif> <texte> : pas de « commande | grep -q », peu fiable avec pipefail
+contient() { grep -qE "$1" <<< "$2"; }
+sonne() { contient 'isForeground=true' "$(adb shell dumpsys activity services "$app")"; }
+alarme_visible() { contient 'ResumedActivity.*AlarmActivity' "$(adb shell dumpsys activity activities)"; }
+joue() { contient 'USAGE_ALARM.*state:started|state:started.*USAGE_ALARM' "$(adb shell dumpsys audio)"; }
+verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
+
+regler_heure() { adb shell "date $1" > /dev/null; }
+
+dire "Installation"
+adb wait-for-device
+attendre 600 "le téléphone ne démarre pas" demarre
+adb root > /dev/null
+adb wait-for-device
+adb shell settings put global auto_time 0
+adb shell cmd alarm set-timezone Africa/Casablanca
+regler_heure 011412552027.00
+adb install -r "$apk" > /dev/null
+adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
+adb shell am start -W -n "$app/.MainActivity" > /dev/null
+sleep 5
+photo 1-accueil
+
+dire "Application fermée, téléphone verrouillé, écran éteint"
+adb shell locksettings set-pin 1234 > /dev/null
+adb shell input keyevent HOME
+adb shell am kill "$app"
+adb shell input keyevent SLEEP
+sleep 3
+regler_heure 011412592027.40
+attendre 90 "l'alarme de 13h n'a pas sonné" sonne
+attendre 30 "l'alarme ne s'affiche pas sur l'écran verrouillé" alarme_visible
+verrouille || echec "le téléphone n'était pas verrouillé"
+attendre 20 "aucun son d'alarme" joue
+sleep 3
+photo 2-alarme-verrouillee
+
+dire "Redémarrage, code pas encore saisi"
+adb reboot
+sleep 10
+adb wait-for-device
+attendre 900 "le téléphone ne redémarre pas" demarre
+adb root > /dev/null
+adb wait-for-device
+[[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
+regler_heure 011415592027.40
+attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
+attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
+sleep 3
+photo 3-alarme-apres-redemarrage
+
+dire "Tout est bon. Images : $images"

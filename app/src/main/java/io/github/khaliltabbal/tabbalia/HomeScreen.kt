@@ -26,6 +26,10 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,16 +41,46 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.lifecycleScope
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** État affiché, relu chaque minute, après chaque confirmation et au retour dans l'application. */
+@Composable
+fun rememberHomeState(reminders: Reminders): HomeState {
+    var state by remember { mutableStateOf(reminders.home()) }
+    LifecycleStartEffect(reminders) {
+        val refresh = lifecycleScope.launch {
+            launch { reminders.changes.collect { state = reminders.home() } }
+            while (true) {
+                delay(MINUTE_MS - System.currentTimeMillis() % MINUTE_MS)
+                state = reminders.home()
+            }
+        }
+        onStopOrDispose { refresh.cancel() }
+    }
+    return state
+}
+
+private const val MINUTE_MS = 60_000L
 
 data class HomeState(val now: ZonedDateTime, val headline: Headline, val today: List<Dose>)
 
 @Composable
-fun HomeScreen(state: HomeState, onTake: (LocalDateTime) -> Unit, onUndo: (LocalDateTime) -> Unit) {
+fun HomeScreen(
+    state: HomeState,
+    problem: Problem?,
+    onFix: (Problem) -> Unit,
+    onTake: (LocalDateTime) -> Unit,
+    onUndo: (LocalDateTime) -> Unit,
+) {
     Surface(Modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.safeDrawingPadding()) {
             // Remplit l'écran quand la place suffit, défile quand le texte est très agrandi.
@@ -62,8 +96,32 @@ fun HomeScreen(state: HomeState, onTake: (LocalDateTime) -> Unit, onUndo: (Local
                     BigText(state.now.asDay(), 28.sp, Modifier.semantics { heading() })
                     Text(state.now.asClock(), fontSize = 18.sp, lineHeight = 24.sp)
                 }
+                if (problem != null) ProblemCard(problem) { onFix(problem) }
                 HeadlineCard(state, onTake, onUndo, Modifier.weight(1f))
                 if (state.today.isNotEmpty()) DayGrid(state.today)
+            }
+        }
+    }
+}
+
+/** Un rappel qui ne peut pas sonner est le pire défaut : le dire avant tout le reste. */
+@Composable
+private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = Color.White,
+        contentColor = Palette.Ink,
+        border = BorderStroke(3.dp, Palette.Ink),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(problem.message), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+            Button(
+                onClick = onFix,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Palette.Ink, contentColor = Color.White),
+            ) {
+                ButtonText(stringResource(R.string.fix), 20.sp, FontWeight.SemiBold)
             }
         }
     }
@@ -98,15 +156,7 @@ private fun HeadlineCard(
                 NextDose(headline.next, state.now)
             }
             Spacer(Modifier.height(24.dp))
-            OutlinedButton(
-                onClick = { onUndo(headline.dose.at) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(2.dp, Color.White),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            ) {
-                ButtonText(stringResource(R.string.undo), 20.sp, FontWeight.SemiBold)
-            }
+            SecondaryButton(R.string.undo, Color.White) { onUndo(headline.dose.at) }
         }
 
         is Headline.Waiting -> Card(Palette.Mist, Palette.Ink, modifier) {
@@ -119,20 +169,33 @@ private fun HeadlineCard(
 }
 
 @Composable
-fun TakeButton(onClick: () -> Unit) {
-    Button(
+fun SecondaryButton(label: Int, color: Color, onClick: () -> Unit) {
+    OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 124.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = Palette.Blue, contentColor = Color.White),
-        contentPadding = PaddingValues(16.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(2.dp, color),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
     ) {
-        ButtonText(stringResource(R.string.take), 30.sp, FontWeight.ExtraBold)
+        ButtonText(stringResource(label), 20.sp, FontWeight.SemiBold)
     }
 }
 
 @Composable
-private fun NextDose(next: ZonedDateTime?, now: ZonedDateTime) {
+fun TakeButton(textSize: TextUnit = 30.sp, minHeight: Dp = 124.dp, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = minHeight),
+        shape = RoundedCornerShape(20.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Palette.Blue, contentColor = Color.White),
+        contentPadding = PaddingValues(16.dp),
+    ) {
+        ButtonText(stringResource(R.string.take), textSize, FontWeight.ExtraBold)
+    }
+}
+
+@Composable
+fun NextDose(next: ZonedDateTime?, now: ZonedDateTime) {
     val text = next?.let { stringResource(R.string.next_dose, it.asNext(now)) } ?: stringResource(R.string.no_reminder)
     Text(text, fontSize = 24.sp, lineHeight = 32.sp)
 }
@@ -197,7 +260,7 @@ private fun DoseCell(dose: Dose, modifier: Modifier) {
 }
 
 @Composable
-private fun BigText(text: String, size: TextUnit, modifier: Modifier = Modifier) {
+fun BigText(text: String, size: TextUnit, modifier: Modifier = Modifier) {
     Text(text, modifier, fontSize = size, lineHeight = size * 1.15f, fontWeight = FontWeight.ExtraBold)
 }
 

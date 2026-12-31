@@ -9,7 +9,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
- * Prises confirmées, gardées sur le téléphone.
+ * Ce qui est arrivé à chaque prise, gardé sur le téléphone.
  *
  * Le fichier est dans l'espace lisible avant le premier déverrouillage : après un redémarrage
  * nocturne, l'alarme du matin doit savoir quoi faire même si personne n'a saisi le code.
@@ -18,7 +18,7 @@ class DoseStore(context: Context) :
     SQLiteOpenHelper(context.createDeviceProtectedStorageContext(), "tabbalia.db", null, 1) {
 
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE dose (at TEXT PRIMARY KEY, taken_at INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE dose (at TEXT PRIMARY KEY, event TEXT NOT NULL, moment INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE tracking (since INTEGER NOT NULL)")
         db.insertOrThrow("tracking", null, ContentValues().apply { put("since", System.currentTimeMillis()) })
     }
@@ -31,27 +31,49 @@ class DoseStore(context: Context) :
             Instant.ofEpochMilli(it.getLong(0))
         }
 
-    /** Prises confirmées prévues entre [from] et [to], ces deux jours compris. */
-    fun taken(from: LocalDate, to: LocalDate): Map<LocalDateTime, Instant> =
-        readableDatabase.rawQuery(
-            "SELECT at, taken_at FROM dose WHERE at >= ? AND at < ?",
-            arrayOf(from.toString(), to.plusDays(1).toString()),
-        ).use {
+    /** Prises prévues à partir du jour [from]. */
+    fun records(from: LocalDate): Map<LocalDateTime, DoseRecord> =
+        readableDatabase.rawQuery("SELECT at, event, moment FROM dose WHERE at >= ?", arrayOf(from.toString())).use {
             buildMap {
-                while (it.moveToNext()) put(LocalDateTime.parse(it.getString(0)), Instant.ofEpochMilli(it.getLong(1)))
+                while (it.moveToNext()) {
+                    put(
+                        LocalDateTime.parse(it.getString(0)),
+                        DoseRecord(DoseEvent.valueOf(it.getString(1)), Instant.ofEpochMilli(it.getLong(2))),
+                    )
+                }
             }
         }
 
-    /** Un second appui garde l'heure du premier. */
-    fun take(at: LocalDateTime, now: Instant) {
+    /** Une prise confirmée le reste, avec l'heure du premier appui, jusqu'à [undo]. */
+    fun record(at: LocalDateTime, event: DoseEvent, moment: Instant) {
         val row = ContentValues().apply {
             put("at", at.toString())
-            put("taken_at", now.toEpochMilli())
+            put("event", event.name)
+            put("moment", moment.toEpochMilli())
         }
-        writableDatabase.insertWithOnConflict("dose", null, row, SQLiteDatabase.CONFLICT_IGNORE)
+        // Pas de « ON CONFLICT DO UPDATE » : le SQLite d'Android 8 à 10 ne le connaît pas.
+        writableDatabase.transaction {
+            val added = insertWithOnConflict("dose", null, row, SQLiteDatabase.CONFLICT_IGNORE)
+            if (added == -1L) update("dose", row, "at = ? AND event != 'TAKEN'", arrayOf(at.toString()))
+        }
     }
 
-    fun undo(at: LocalDateTime) {
-        writableDatabase.delete("dose", "at = ?", arrayOf(at.toString()))
+    /** La prise redevient à confirmer. L'alarme attend dix minutes, elle ne sonne pas aussitôt. */
+    fun undo(at: LocalDateTime, moment: Instant) {
+        val row = ContentValues().apply {
+            put("event", DoseEvent.REMINDED.name)
+            put("moment", moment.toEpochMilli())
+        }
+        writableDatabase.update("dose", row, "at = ?", arrayOf(at.toString()))
+    }
+
+    private fun SQLiteDatabase.transaction(block: SQLiteDatabase.() -> Unit) {
+        beginTransaction()
+        try {
+            block()
+            setTransactionSuccessful()
+        } finally {
+            endTransaction()
+        }
     }
 }
