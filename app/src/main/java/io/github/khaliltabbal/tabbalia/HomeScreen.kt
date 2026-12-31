@@ -80,6 +80,7 @@ fun HomeScreen(
     onFix: (Problem) -> Unit,
     onTake: (LocalDateTime) -> Unit,
     onUndo: (LocalDateTime) -> Unit,
+    onHistory: () -> Unit,
     onSettings: () -> Unit,
 ) {
     Surface(Modifier.fillMaxSize()) {
@@ -94,14 +95,27 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Column {
-                    BigText(state.now.asDay(), 28.sp, Modifier.semantics { heading() })
+                    BigText(state.now.toLocalDate().asDay(), 28.sp, Modifier.semantics { heading() })
                     Text(state.now.asClock(), fontSize = 18.sp, lineHeight = 24.sp)
                 }
                 if (problem != null) ProblemCard(problem) { onFix(problem) }
                 HeadlineCard(state, onTake, onUndo, Modifier.weight(1f))
                 if (state.today.isNotEmpty()) DayGrid(state.today)
-                SecondaryButton(R.string.settings, Palette.Blue, onSettings)
+                Navigation(onHistory, onSettings)
             }
+        }
+    }
+}
+
+@Composable
+private fun Navigation(onHistory: () -> Unit, onSettings: () -> Unit) {
+    if (LocalDensity.current.fontScale > 1.3f) {
+        SecondaryButton(R.string.history, Palette.Blue, onClick = onHistory)
+        SecondaryButton(R.string.settings, Palette.Blue, onClick = onSettings)
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            SecondaryButton(R.string.history, Palette.Blue, Modifier.weight(1f), onHistory)
+            SecondaryButton(R.string.settings, Palette.Blue, Modifier.weight(1f), onSettings)
         }
     }
 }
@@ -171,10 +185,10 @@ private fun HeadlineCard(
 }
 
 @Composable
-fun SecondaryButton(label: Int, color: Color, onClick: () -> Unit) {
+fun SecondaryButton(label: Int, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 64.dp),
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(2.dp, color),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
@@ -229,15 +243,18 @@ private fun DayGrid(doses: List<Dose>) {
     }
 }
 
+/** Fond, texte et mot d'une prise. */
+fun DoseStatus.look(): Triple<Color, Color, Int> = when (this) {
+    DoseStatus.TAKEN -> Triple(Palette.Blue, Color.White, R.string.status_taken)
+    DoseStatus.MISSED -> Triple(Palette.Yellow, Palette.Ink, R.string.status_missed)
+    DoseStatus.DUE -> Triple(Palette.Yellow, Palette.Ink, R.string.status_due)
+    DoseStatus.LATER -> Triple(Color.White, Palette.Ink, R.string.status_later)
+    DoseStatus.UNKNOWN -> Triple(Color.Transparent, Palette.Ink, R.string.status_unknown)
+}
+
 @Composable
 private fun DoseCell(dose: Dose, modifier: Modifier) {
-    val (background, content, word) = when (dose.status) {
-        DoseStatus.TAKEN -> Triple(Palette.Blue, Color.White, R.string.status_taken)
-        DoseStatus.MISSED -> Triple(Palette.Yellow, Palette.Ink, R.string.status_missed)
-        DoseStatus.DUE -> Triple(Palette.Yellow, Palette.Ink, R.string.status_due)
-        DoseStatus.LATER -> Triple(Color.White, Palette.Ink, R.string.status_later)
-        DoseStatus.UNKNOWN -> Triple(Color.Transparent, Palette.Ink, R.string.status_unknown)
-    }
+    val (background, content, word) = dose.status.look()
     Surface(
         modifier.fillMaxHeight().heightIn(min = 86.dp).semantics(mergeDescendants = true) {},
         RoundedCornerShape(12.dp),
@@ -270,3 +287,43 @@ fun BigText(text: String, size: TextUnit, modifier: Modifier = Modifier) {
 fun ButtonText(text: String, size: TextUnit, weight: FontWeight) {
     Text(text, fontSize = size, lineHeight = size * 1.2f, fontWeight = weight, textAlign = TextAlign.Center)
 }
+
+/** En-tête des écrans ouverts depuis l'accueil. */
+@Composable
+fun ScreenTitle(title: Int, onBack: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Choice(stringResource(R.string.back), selected = false, 20.sp, padding = 18.dp, onClick = onBack)
+        BigText(stringResource(title), 30.sp.atMost(1.15f), Modifier.semantics { heading() })
+    }
+}
+
+/** Bouton blanc bordé de bleu, plein quand il est choisi. */
+@Composable
+fun Choice(
+    text: String,
+    selected: Boolean,
+    size: TextUnit,
+    modifier: Modifier = Modifier,
+    padding: Dp = 0.dp,
+    enabled: Boolean = true,
+    onClick: () -> Unit,
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 52.dp),
+        enabled = enabled,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(2.dp, if (enabled) Palette.Blue else Palette.Mist),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (selected) Palette.Blue else Color.White,
+            contentColor = if (selected) Color.White else Palette.Blue,
+        ),
+        contentPadding = PaddingValues(horizontal = padding),
+    ) {
+        ButtonText(text, size, FontWeight.SemiBold)
+    }
+}
+
+/** Un texte court dans une case étroite ne grandit que jusqu'à [scale] fois sa taille. */
+@Composable
+fun TextUnit.atMost(scale: Float): TextUnit = this * minOf(1f, scale / LocalDensity.current.fontScale)

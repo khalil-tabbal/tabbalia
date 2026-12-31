@@ -15,6 +15,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import java.time.LocalDate
 
+private enum class Page { HOME, HISTORY, SETTINGS }
+
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -28,9 +30,9 @@ class MainActivity : ComponentActivity() {
         }
         setContent {
             TabbaliaTheme {
-                var settings by rememberSaveable { mutableStateOf(false) }
-                if (settings) {
-                    BackHandler { settings = false }
+                var page by rememberSaveable { mutableStateOf(Page.HOME) }
+                BackHandler(page != Page.HOME) { page = Page.HOME }
+                if (page == Page.SETTINGS) {
                     var schedule by remember { mutableStateOf(reminders.weeklySchedule()) }
                     SettingsScreen(
                         schedule,
@@ -40,11 +42,20 @@ class MainActivity : ComponentActivity() {
                             reminders.saveSchedule(it)
                             AlarmService.stopIfDone(this)
                         },
-                        onBack = { settings = false },
+                        onBack = { page = Page.HOME },
                     )
                     return@TabbaliaTheme
                 }
                 val state = rememberHomeState(reminders)
+                if (page == Page.HISTORY) {
+                    HistoryScreen(
+                        state.now,
+                        start = remember(state) { reminders.historyStart() },
+                        days = reminders::history,
+                        onBack = { page = Page.HOME },
+                    )
+                    return@TabbaliaTheme
+                }
                 HomeScreen(
                     state,
                     problem = remember(state) { Problem.first(this) },
@@ -54,7 +65,8 @@ class MainActivity : ComponentActivity() {
                         AlarmService.stop(this)
                     },
                     onUndo = reminders::undo,
-                    onSettings = { settings = true },
+                    onHistory = { page = Page.HISTORY },
+                    onSettings = { page = Page.SETTINGS },
                 )
             }
         }

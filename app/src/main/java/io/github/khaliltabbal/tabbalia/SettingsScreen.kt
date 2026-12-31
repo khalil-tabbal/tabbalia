@@ -1,10 +1,8 @@
 package io.github.khaliltabbal.tabbalia
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +29,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -40,8 +37,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.DayOfWeek
@@ -65,10 +60,7 @@ fun SettingsScreen(
             Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Choice(stringResource(R.string.back), selected = false, 20.sp, padding = 18.dp, onClick = onBack)
-                BigText(stringResource(R.string.settings), 30.sp, Modifier.semantics { heading() })
-            }
+            ScreenTitle(R.string.settings, onBack)
             Text(
                 stringResource(R.string.schedule_of, day.getDisplayName(TextStyle.FULL, Locale.FRENCH)),
                 fontSize = 22.sp,
@@ -173,29 +165,4 @@ private fun Step(sign: String, description: String, onClick: () -> Unit) {
         Modifier.size(52.dp).semantics { contentDescription = description },
         onClick = onClick,
     )
-}
-
-/** Bouton blanc bordé de bleu, plein quand il est choisi. */
-@Composable
-private fun Choice(
-    text: String,
-    selected: Boolean,
-    size: TextUnit,
-    modifier: Modifier = Modifier,
-    padding: Dp = 0.dp,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(2.dp, Palette.Blue),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) Palette.Blue else Color.White,
-            contentColor = if (selected) Color.White else Palette.Blue,
-        ),
-        contentPadding = PaddingValues(horizontal = padding),
-    ) {
-        ButtonText(text, size, FontWeight.SemiBold)
-    }
 }

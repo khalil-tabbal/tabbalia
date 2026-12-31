@@ -60,7 +60,7 @@ fun AlarmScreen(
             }
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 SecondaryButton(R.string.undo, Color.White) { onUndo(headline.dose.at) }
-                SecondaryButton(R.string.close, Color.White, onClose)
+                SecondaryButton(R.string.close, Color.White, onClick = onClose)
             }
         }
 

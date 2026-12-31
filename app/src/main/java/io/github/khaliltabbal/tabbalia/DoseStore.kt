@@ -69,6 +69,13 @@ class DoseStore(context: Context) :
         }
     }
 
+    /** Jour de la plus ancienne prise notée, ou null si rien ne l'est encore. */
+    fun firstDay(): LocalDate? =
+        readableDatabase.rawQuery("SELECT MIN(at) FROM dose", null).use {
+            it.moveToFirst()
+            it.getString(0)?.let(LocalDateTime::parse)?.toLocalDate()
+        }
+
     /** Prises prévues à partir du jour [from]. */
     fun records(from: LocalDate): Map<LocalDateTime, DoseRecord> =
         readableDatabase.rawQuery("SELECT at, event, moment FROM dose WHERE at >= ?", arrayOf(from.toString())).use {

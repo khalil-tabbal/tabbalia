@@ -144,4 +144,22 @@ class DoseBookTest {
         val book = book(planned(14, 13) to paris, since = at(14, 11).toInstant())
         assertEquals(emptyList<LocalDateTime>(), book.agenda(at(14, 13)).toRing)
     }
+
+    @Test
+    fun `l'historique resume chaque jour`() {
+        val taken = listOf(7, 10, 13, 16, 19, 22).map { planned(13, it) to at(13, it, 4) } + (planned(14, 7) to at(14, 7, 4))
+        val book = book(*taken.toTypedArray(), since = at(12, 20).toInstant())
+        val now = at(14, 7, 30)
+        fun outcome(day: Int) = book.historyOf(at(day, 0).toLocalDate(), now).outcome(now.toLocalDate())
+        assertEquals(
+            listOf(DayOutcome.EMPTY, DayOutcome.MISSED, DayOutcome.TAKEN, DayOutcome.ONGOING, DayOutcome.FUTURE),
+            (11..15).map(::outcome),
+        )
+    }
+
+    @Test
+    fun `l'historique ne montre pas les heures d'avant les horaires actuels`() {
+        val book = book(planned(14, 7) to at(14, 7, 4), since = at(14, 11).toInstant())
+        assertEquals(listOf(7, 13, 16, 19, 22), book.historyOf(at(14, 0).toLocalDate(), at(14, 13)).doses.map { it.at.hour })
+    }
 }
