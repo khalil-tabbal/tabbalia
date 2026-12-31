@@ -1,0 +1,36 @@
+name: Commits
+
+# « edited » : le titre de la pull request peut devenir le message du commit de fusion.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: commits-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commits:
+    name: Format des commits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      COMMITLINT: npx --yes -p @commitlint/cli@21.3.0 -p @commitlint/config-conventional@21.3.0 commitlint --verbose
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Titre de la pull request
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$TITLE" | $COMMITLINT
+      - name: Commits
+        if: always()
+        run: $COMMITLINT --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}"
