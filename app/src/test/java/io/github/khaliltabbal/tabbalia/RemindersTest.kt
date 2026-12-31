@@ -230,4 +230,49 @@ class RemindersTest {
         assertEquals(outdated, reminders.home().clockAlert is ClockAlert.WrongHour)
         assertEquals(0, reminders.home().now.offset.totalSeconds)
     }
+
+    private fun lunchAlarm() = reminders.alarmLog().single { it.at == lunch }
+
+    @Test
+    fun `le journal garde l'heure de la premiere sonnerie`() {
+        now = now.withHour(13)
+        reminders.onAlarm()
+        reminders.onRinging()
+        now = now.withMinute(10)
+        reminders.onAlarm()
+        reminders.onRinging()
+        reminders.take(lunch)
+        assertEquals(AlarmEntry(lunch, today(13), today(13)), lunchAlarm())
+        assertEquals(AlarmResult.ON_TIME, lunchAlarm().result)
+    }
+
+    @Test
+    fun `le journal montre une alarme en retard`() {
+        now = now.withHour(13).withMinute(24)
+        reminders.onAlarm()
+        reminders.onRinging()
+        assertEquals(24, lunchAlarm().lateMinutes)
+        assertEquals(AlarmResult.LATE, lunchAlarm().result)
+    }
+
+    @Test
+    fun `le journal montre une alarme qui n'a pas sonne`() {
+        now = now.withHour(14).withMinute(30)
+        reminders.onAlarm()
+        assertEquals(AlarmResult.SILENT, lunchAlarm().result)
+    }
+
+    @Test
+    fun `une prise confirmee avant une alarme en retard est signalee`() {
+        now = now.withHour(13).withMinute(20)
+        reminders.take(lunch)
+        assertEquals(AlarmResult.SILENT, lunchAlarm().result)
+    }
+
+    @Test
+    fun `une prise confirmee a l'heure pile n'accuse pas l'alarme`() {
+        now = now.withHour(13).withSecond(5)
+        reminders.take(lunch)
+        assertTrue(reminders.alarmLog().none { it.at == lunch })
+    }
 }

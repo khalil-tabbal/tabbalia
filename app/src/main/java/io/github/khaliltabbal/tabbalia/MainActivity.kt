@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS, MUSIC }
+private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS, MUSIC, ALARM_LOG }
 
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -68,8 +68,13 @@ class MainActivity : ComponentActivity() {
                         onCountry = { page = Page.COUNTRY },
                         onThoughts = { page = Page.THOUGHTS },
                         onMusic = { page = Page.MUSIC },
+                        onAlarmLog = { page = Page.ALARM_LOG },
                         onBack = { page = Page.HOME },
                     )
+                    return@TabbaliaTheme
+                }
+                if (page == Page.ALARM_LOG) {
+                    AlarmLogScreen(remember(state) { reminders.alarmLog() }, onBack = { page = Page.SETTINGS })
                     return@TabbaliaTheme
                 }
                 if (page == Page.MUSIC) {

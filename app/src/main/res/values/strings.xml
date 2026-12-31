@@ -87,5 +87,14 @@
     <string name="browse">Choisir dans le téléphone</string>
     <string name="unreadable">Ce fichier ne peut pas servir d’alarme. Choisissez-en un autre.</string>
     <string name="music_ramp">Pendant l’alarme, le son commence doucement puis monte en trente secondes.</string>
+    <string name="alarm_log">Alarmes</string>
+    <string name="alarm_log_explained">Ce téléphone a-t-il bien sonné\u00A0? Voici les trente derniers jours. Une alarme ne sonne pas si le téléphone est éteint. Rien ne quitte ce téléphone.</string>
+    <string name="alarm_log_empty">Aucune alarme pour l’instant.</string>
+    <string name="alarms_on_time">À l’heure\u00A0: %1$d</string>
+    <string name="alarms_late">En retard\u00A0: %1$d</string>
+    <string name="alarms_silent">Sans sonnerie\u00A0: %1$d</string>
+    <string name="alarm_on_time">À l’heure</string>
+    <string name="alarm_late">%1$d\u00A0min de retard</string>
+    <string name="alarm_silent">N’a pas sonné</string>
     <string name="credits"><![CDATA[Enregistrements, raccourcis et égalisés\u00A0:<br>• <a href="https://commons.wikimedia.org/wiki/File:11_-_Vivaldi_Winter_mvt_2_Largo_-_John_Harrison_violin.ogg">Vivaldi</a>, John Harrison (violon), Robert Turizziani (direction), Wichita State University Chamber Players, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a><br>• <a href="https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg">Satie</a>, Robin Alciatore (piano), Musopen, domaine public]]></string>
 </resources>

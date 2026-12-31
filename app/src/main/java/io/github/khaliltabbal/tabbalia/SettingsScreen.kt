@@ -54,6 +54,7 @@ fun SettingsScreen(
     onCountry: () -> Unit,
     onThoughts: () -> Unit,
     onMusic: () -> Unit,
+    onAlarmLog: () -> Unit,
     onBack: () -> Unit,
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
@@ -101,6 +102,7 @@ fun SettingsScreen(
             )
             SecondaryButton(R.string.music, Palette.Blue, onClick = onMusic)
             SecondaryButton(R.string.thoughts, Palette.Blue, onClick = onThoughts)
+            SecondaryButton(R.string.alarm_log, Palette.Blue, onClick = onAlarmLog)
             Text(
                 stringResource(R.string.version, version),
                 Modifier.fillMaxWidth(),

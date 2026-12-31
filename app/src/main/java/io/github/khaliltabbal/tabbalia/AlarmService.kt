@@ -45,6 +45,7 @@ class AlarmService : Service() {
         startedAt = System.currentTimeMillis()
         play()
         vibrate()
+        reminders.onRinging()
         handler.postDelayed({
             stopForeground(STOP_FOREGROUND_DETACH)
             stopSelf()

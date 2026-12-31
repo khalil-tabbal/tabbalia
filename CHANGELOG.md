@@ -12,6 +12,7 @@ Le format suit [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), e
 - Choix du pays, avec une question en cas de voyage
 - Pensée positive à chaque rappel, et ajout de vos propres pensées
 - Musique de l'alarme : Vivaldi, Satie, la sonnerie simple ou un fichier du téléphone
+- Liste des alarmes dans les réglages : à l'heure, en retard ou sans sonnerie
 - Numéro de version au démarrage et en bas des réglages
 
 ### Modifié

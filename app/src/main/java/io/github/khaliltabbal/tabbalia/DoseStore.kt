@@ -18,11 +18,12 @@ import java.time.ZoneOffset
  * nocturne, l'alarme du matin doit savoir quoi faire même si personne n'a saisi le code.
  */
 class DoseStore(context: Context) :
-    SQLiteOpenHelper(context.createDeviceProtectedStorageContext(), "tabbalia.db", null, 2) {
+    SQLiteOpenHelper(context.createDeviceProtectedStorageContext(), "tabbalia.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE dose (at TEXT PRIMARY KEY, event TEXT NOT NULL, moment INTEGER NOT NULL, offset INTEGER)")
         db.execSQL(SETTING)
+        db.execSQL(ALARM)
         db.execSQL("CREATE TABLE tracking (since INTEGER NOT NULL)")
         db.insertOrThrow("tracking", null, ContentValues().apply { put("since", System.currentTimeMillis()) })
         db.execSQL(
@@ -37,6 +38,7 @@ class DoseStore(context: Context) :
             db.execSQL("ALTER TABLE dose ADD COLUMN offset INTEGER")
             db.execSQL(SETTING)
         }
+        if (oldVersion < 3) db.execSQL(ALARM)
     }
 
     fun setting(name: String): String? =
@@ -140,6 +142,32 @@ class DoseStore(context: Context) :
         writableDatabase.update("dose", row, "at = ?", arrayOf(at.toString()))
     }
 
+    /** Seule la première sonnerie compte : les relances ne changent rien. */
+    fun logAlarm(entry: AlarmEntry) {
+        val row = ContentValues().apply {
+            put("at", entry.at.toString())
+            put("due", entry.due.toEpochMilli())
+            put("rang", entry.rang?.toEpochMilli())
+        }
+        writableDatabase.insertWithOnConflict("alarm", null, row, SQLiteDatabase.CONFLICT_IGNORE)
+    }
+
+    /** Alarmes attendues à partir du jour [from], la plus récente en premier. */
+    fun alarmLog(from: LocalDate): List<AlarmEntry> =
+        readableDatabase.rawQuery("SELECT at, due, rang FROM alarm WHERE at >= ? ORDER BY at DESC", arrayOf(from.toString())).use {
+            buildList {
+                while (it.moveToNext()) {
+                    add(
+                        AlarmEntry(
+                            LocalDateTime.parse(it.getString(0)),
+                            Instant.ofEpochMilli(it.getLong(1)),
+                            if (it.isNull(2)) null else Instant.ofEpochMilli(it.getLong(2)),
+                        ),
+                    )
+                }
+            }
+        }
+
     private fun SQLiteDatabase.transaction(block: SQLiteDatabase.() -> Unit) {
         beginTransaction()
         try {
@@ -152,5 +180,6 @@ class DoseStore(context: Context) :
 
     private companion object {
         const val SETTING = "CREATE TABLE setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)"
+        const val ALARM = "CREATE TABLE alarm (at TEXT PRIMARY KEY, due INTEGER NOT NULL, rang INTEGER)"
     }
 }

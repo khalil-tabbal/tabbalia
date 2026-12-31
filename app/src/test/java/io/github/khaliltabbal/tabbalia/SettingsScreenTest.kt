@@ -35,7 +35,7 @@ class SettingsScreenTest {
 
     private fun show(fontScale: Float = 1f) = compose.setContent {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            TabbaliaTheme { SettingsScreen(schedule, THURSDAY, "Maroc", "1.2.3", onChange = { schedule = it }, onCountry = {}, onThoughts = {}, onMusic = {}, onBack = {}) }
+            TabbaliaTheme { SettingsScreen(schedule, THURSDAY, "Maroc", "1.2.3", onChange = { schedule = it }, onCountry = {}, onThoughts = {}, onMusic = {}, onAlarmLog = {}, onBack = {}) }
         }
     }
 

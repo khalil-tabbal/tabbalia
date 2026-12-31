@@ -79,6 +79,8 @@ class DoseStoreTest {
         assertEquals(null, upgraded.setting("place"))
         upgraded.saveSettings("place" to "Europe/Paris")
         assertEquals("Europe/Paris", upgraded.setting("place"))
+        upgraded.logAlarm(AlarmEntry(lunch, now, now))
+        assertEquals(1, upgraded.alarmLog(day).size)
         upgraded.close()
     }
 }
