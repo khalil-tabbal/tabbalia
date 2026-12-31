@@ -10,6 +10,9 @@ import java.time.ZonedDateTime
 /** Délai après lequel une prise non confirmée est notée oubliée. */
 val MISSED_AFTER: Duration = Duration.ofHours(1)
 
+/** Délai avant de sonner de nouveau, après une alarme sans réponse ou « Rappeler dans 10 minutes ». */
+val RING_AGAIN_AFTER: Duration = Duration.ofMinutes(10)
+
 enum class DoseStatus {
     /** L'heure du rappel n'est pas encore arrivée. */
     LATER,
@@ -29,6 +32,19 @@ enum class DoseStatus {
  */
 data class Dose(val at: LocalDateTime, val status: DoseStatus, val takenAt: Instant? = null)
 
+/** Dernière chose arrivée à une prise, à garder d'un lancement à l'autre. */
+data class DoseRecord(val event: DoseEvent, val moment: Instant)
+
+enum class DoseEvent {
+    /** L'alarme a sonné, ou a été repoussée. */
+    REMINDED,
+    TAKEN,
+    MISSED,
+}
+
+/** Ce qu'il y a à faire à un instant donné. */
+data class Agenda(val toRing: List<LocalDateTime>, val newlyMissed: List<LocalDateTime>)
+
 /** Ce que l'écran d'accueil met en avant. */
 sealed interface Headline {
     data class TakeNow(val dose: Dose) : Headline
@@ -39,8 +55,7 @@ sealed interface Headline {
 /** État des prises à un instant donné. */
 class DoseBook(
     private val schedule: WeeklySchedule,
-    /** Prises confirmées, avec l'instant de la confirmation. */
-    private val taken: Map<LocalDateTime, Instant>,
+    private val records: Map<LocalDateTime, DoseRecord>,
     /** Première ouverture de l'application. */
     private val trackedSince: Instant,
 ) {
@@ -48,8 +63,7 @@ class DoseBook(
         schedule.times[day.dayOfWeek].orEmpty().sorted().map { dose(day.atTime(it), now) }
 
     fun headline(now: ZonedDateTime): Headline {
-        // Hier compte aussi : une prise de 23h30 reste à confirmer après minuit.
-        val recent = dosesOn(now.toLocalDate().minusDays(1), now) + dosesOn(now.toLocalDate(), now)
+        val recent = recentDoses(now)
         recent.firstOrNull { it.status == DoseStatus.DUE }?.let { return Headline.TakeNow(it) }
 
         val next = schedule.nextAfter(now)
@@ -62,17 +76,60 @@ class DoseBook(
         }
     }
 
+    fun agenda(now: ZonedDateTime): Agenda {
+        val firstDay = maxOf(
+            trackedSince.atZone(now.zone).toLocalDate(),
+            now.toLocalDate().minusDays(SWEEP_DAYS),
+        )
+        val missed = generateSequence(firstDay) { it.plusDays(1) }
+            .takeWhile { it <= now.toLocalDate() }
+            .flatMap { dosesOn(it, now) }
+            .filter { it.status == DoseStatus.MISSED && records[it.at]?.event != DoseEvent.MISSED }
+            .map { it.at }
+            .toList()
+        val toRing = awaited(now).map { it.at }.filter { ringTime(it, now) <= now.toInstant() }
+        return Agenda(toRing, missed)
+    }
+
+    /** Prochain instant où il faudra sonner ou noter un oubli, ou null si aucun rappel n'est actif. */
+    fun nextWake(now: ZonedDateTime): Instant? {
+        val pending = awaited(now)
+            .map { minOf(ringTime(it.at, now), it.at.atZone(now.zone).toInstant() + MISSED_AFTER) }
+        return (pending + listOfNotNull(schedule.nextAfter(now)?.toInstant())).minOrNull()
+    }
+
+    /** Prises qui doivent sonner. Celle déjà en cours à la première ouverture se confirme sans alarme. */
+    private fun awaited(now: ZonedDateTime): List<Dose> =
+        recentDoses(now).filter { it.status == DoseStatus.DUE && it.at.atZone(now.zone).toInstant() >= trackedSince }
+
+    private fun ringTime(at: LocalDateTime, now: ZonedDateTime): Instant {
+        val planned = at.atZone(now.zone).toInstant()
+        val reminded = records[at]?.takeIf { it.event == DoseEvent.REMINDED } ?: return planned
+        // Un voyage vers l'ouest fait revenir la même heure : l'alarme attend alors l'heure prévue.
+        return maxOf(planned, reminded.moment + RING_AGAIN_AFTER)
+    }
+
+    /** Hier compte aussi : une prise de 23h30 reste à confirmer après minuit. */
+    private fun recentDoses(now: ZonedDateTime): List<Dose> =
+        dosesOn(now.toLocalDate().minusDays(1), now) + dosesOn(now.toLocalDate(), now)
+
     private fun dose(at: LocalDateTime, now: ZonedDateTime): Dose {
-        val takenAt = taken[at]
+        val record = records[at]
         val due = at.atZone(now.zone).toInstant()
         val status = when {
-            takenAt != null -> DoseStatus.TAKEN
+            record?.event == DoseEvent.TAKEN -> DoseStatus.TAKEN
+            record?.event == DoseEvent.MISSED -> DoseStatus.MISSED
             now.toInstant() < due -> DoseStatus.LATER
             now.toInstant() < due + MISSED_AFTER -> DoseStatus.DUE
             due < trackedSince -> DoseStatus.UNKNOWN
             else -> DoseStatus.MISSED
         }
-        return Dose(at, status, takenAt)
+        return Dose(at, status, record?.moment.takeIf { status == DoseStatus.TAKEN })
+    }
+
+    companion object {
+        /** Les oublis plus anciens ne sont plus notés (téléphone resté éteint très longtemps). */
+        const val SWEEP_DAYS = 31L
     }
 }
 

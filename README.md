@@ -14,6 +14,10 @@ Il faut un JDK 21 et le SDK Android (API 37.2).
 
 L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
 
+## Essayer l'alarme
+
+`scripts/essai-alarme.sh` vérifie l'alarme sur un téléphone simulé : écran verrouillé, application fermée, puis après un redémarrage sans saisir le code. La CI le lance à chaque pull request. Ne pas l'utiliser sur un vrai téléphone : il en change l'heure et le code.
+
 ## Contribuer
 
 1. Chaque fonctionnalité a son ticket.

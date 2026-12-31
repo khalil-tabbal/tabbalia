@@ -25,9 +25,15 @@ class DoseBookTest {
 
     private fun book(
         vararg taken: Pair<LocalDateTime, ZonedDateTime>,
+        reminded: Map<LocalDateTime, ZonedDateTime> = emptyMap(),
         since: Instant = longAgo,
         schedule: WeeklySchedule = WeeklySchedule.DEFAULT,
-    ) = DoseBook(schedule, taken.toMap().mapValues { it.value.toInstant() }, since)
+    ) = DoseBook(
+        schedule,
+        taken.toMap().mapValues { DoseRecord(DoseEvent.TAKEN, it.value.toInstant()) } +
+            reminded.mapValues { DoseRecord(DoseEvent.REMINDED, it.value.toInstant()) },
+        since,
+    )
 
     private fun DoseBook.statuses(now: ZonedDateTime) = dosesOn(now.toLocalDate(), now).map { it.status }
 
@@ -88,5 +94,54 @@ class DoseBookTest {
     @Test
     fun `sans horaire il n'y a rien a annoncer`() {
         assertEquals(Headline.Waiting(null), book(schedule = WeeklySchedule(emptyMap())).headline(at(14, 13)))
+    }
+
+    @Test
+    fun `l'alarme sonne a l'heure puis toutes les dix minutes sans reponse`() {
+        val today = at(14, 11).toInstant()
+        assertEquals(at(14, 13).toInstant(), book(since = today).nextWake(at(14, 12)))
+        assertEquals(listOf(planned(14, 13)), book(since = today).agenda(at(14, 13)).toRing)
+
+        val rung = book(reminded = mapOf(planned(14, 13) to at(14, 13)), since = today)
+        assertEquals(emptyList<LocalDateTime>(), rung.agenda(at(14, 13, 5)).toRing)
+        assertEquals(at(14, 13, 10).toInstant(), rung.nextWake(at(14, 13, 5)))
+        assertEquals(listOf(planned(14, 13)), rung.agenda(at(14, 13, 10)).toRing)
+    }
+
+    @Test
+    fun `au bout d'une heure la prise est notee oubliee et ne sonne plus`() {
+        val today = at(14, 11).toInstant()
+        val book = book(reminded = mapOf(planned(14, 13) to at(14, 13, 55)), since = today)
+        assertEquals(at(14, 14).toInstant(), book.nextWake(at(14, 13, 56)))
+        assertEquals(Agenda(toRing = emptyList(), newlyMissed = listOf(planned(14, 13))), book.agenda(at(14, 14)))
+    }
+
+    @Test
+    fun `une prise confirmee ne sonne plus`() {
+        val book = book(planned(14, 13) to at(14, 13, 2), since = at(14, 11).toInstant())
+        assertEquals(Agenda(emptyList(), emptyList()), book.agenda(at(14, 13, 10)))
+        assertEquals(at(14, 16).toInstant(), book.nextWake(at(14, 13, 10)))
+    }
+
+    @Test
+    fun `les oublis pendant que le telephone etait eteint sont notes`() {
+        val missed = book(since = at(13, 20).toInstant()).agenda(at(14, 13)).newlyMissed
+        assertEquals(listOf(planned(13, 22), planned(14, 7), planned(14, 10)), missed)
+    }
+
+    @Test
+    fun `la prise en cours a la premiere ouverture ne declenche pas l'alarme`() {
+        val book = book(since = at(14, 13, 20).toInstant())
+        assertEquals(Headline.TakeNow(Dose(planned(14, 13), DUE)), book.headline(at(14, 13, 20)))
+        assertEquals(Agenda(emptyList(), emptyList()), book.agenda(at(14, 13, 20)))
+        assertEquals(at(14, 16).toInstant(), book.nextWake(at(14, 13, 20)))
+    }
+
+    @Test
+    fun `apres un voyage vers l'ouest la prise deja confirmee ne revient pas`() {
+        // Pris à 13h à Paris, soit midi au Maroc : à 13h au Maroc, rien ne sonne.
+        val paris = at(14, 13).withZoneSameLocal(ZoneId.of("Europe/Paris"))
+        val book = book(planned(14, 13) to paris, since = at(14, 11).toInstant())
+        assertEquals(emptyList<LocalDateTime>(), book.agenda(at(14, 13)).toRing)
     }
 }
