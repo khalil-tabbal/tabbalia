@@ -1,0 +1,28 @@
+name: Dependencies
+
+# Tells GitHub which libraries Gradle really uses, so that its vulnerability alerts cover them all.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  submit:
+    name: Dependency list
+    permissions:
+      contents: write # required to submit the dependency list
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/dependency-submission@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Only what ends up in the app: alerts about build tools would hide the important ones.
+          dependency-graph-include-configurations: releaseRuntimeClasspath
