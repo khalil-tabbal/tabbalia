@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phrases originales, écrites pour Tabbalia. Ni conseil médical, ni moment de la journée. -->
+<resources>
+    <string-array name="thoughts">
+        <item>Chaque petit geste pour soi compte.</item>
+        <item>Respirez doucement, ce moment est à vous.</item>
+        <item>Une belle journée se construit pas à pas.</item>
+        <item>Quelqu’un pense à vous en ce moment.</item>
+        <item>Il y a toujours une petite joie à cueillir.</item>
+        <item>Vous prenez soin de vous, et c’est précieux.</item>
+        <item>Un sourire suffit parfois à changer l’air de la pièce.</item>
+        <item>Rien ne presse, avancez à votre rythme.</item>
+        <item>Le calme aussi est une force.</item>
+        <item>Ce que vous avez semé continue de pousser.</item>
+        <item>Une gorgée d’eau, un souffle, et la vie reprend.</item>
+        <item>Votre présence fait du bien autour de vous.</item>
+        <item>Laissez entrer un peu de lumière.</item>
+        <item>Les petites habitudes font les grandes tranquillités.</item>
+        <item>Un bon souvenir réchauffe comme un rayon de soleil.</item>
+        <item>Vous avez déjà traversé tant de choses.</item>
+        <item>La douceur commence par soi-même.</item>
+        <item>Regardez par la fenêtre, le monde vous salue.</item>
+        <item>Il suffit d’un instant pour se sentir mieux.</item>
+        <item>Aujourd’hui aussi mérite votre confiance.</item>
+        <item>Fermez les yeux un instant, tout va bien.</item>
+        <item>La patience est un jardin qui fleurit sans bruit.</item>
+        <item>Une voix aimée n’est jamais très loin.</item>
+        <item>Ce qui est simple est souvent ce qui est bon.</item>
+        <item>Détendez vos épaules, vous l’avez mérité.</item>
+        <item>Il reste de belles choses à découvrir.</item>
+        <item>Votre histoire est pleine de trésors.</item>
+        <item>Un pas tranquille mène aussi loin qu’un pas pressé.</item>
+        <item>Le cœur se repose quand on pense à ceux qu’on aime.</item>
+        <item>Offrez-vous une minute de silence.</item>
+        <item>La gentillesse ne se perd jamais.</item>
+        <item>Chaque saison a sa chanson.</item>
+        <item>Vous comptez pour beaucoup de monde.</item>
+        <item>Une pensée douce vaut un bouquet.</item>
+        <item>Le soleil revient toujours, même après la pluie.</item>
+        <item>Prenez le temps, il est de votre côté.</item>
+        <item>Écoutez\u00A0: il y a peut-être un oiseau tout près.</item>
+        <item>Les petites victoires méritent un sourire.</item>
+        <item>La paix se trouve souvent dans les choses ordinaires.</item>
+        <item>Un repas partagé fait deux heureux.</item>
+        <item>Ce que vous donnez revient autrement.</item>
+        <item>L’instant présent est un bon endroit où s’asseoir.</item>
+        <item>Vos mains ont fait tant de belles choses.</item>
+        <item>Un rire d’autrefois peut encore vous faire sourire.</item>
+        <item>Il n’est jamais trop tard pour un petit plaisir.</item>
+        <item>Parlez-vous comme vous parleriez à un ami.</item>
+        <item>Une fleur ne se compare pas, elle s’ouvre.</item>
+        <item>Le vent passe, l’arbre reste.</item>
+        <item>Aujourd’hui, choisissez une chose qui vous plaît.</item>
+        <item>La sagesse a votre voix.</item>
+        <item>Un peu de musique, et le cœur suit.</item>
+        <item>Tout ce qui compte tient dans peu de mots.</item>
+        <item>Quelqu’un marche toujours à vos côtés.</item>
+        <item>Les étoiles brillent aussi quand on ne les voit pas.</item>
+        <item>Une bonne nouvelle est peut-être en route.</item>
+        <item>Le repos fait partie du voyage.</item>
+        <item>Gardez une place pour l’émerveillement.</item>
+        <item>Votre calme est un cadeau pour les autres.</item>
+        <item>Un matin après l’autre, la vie avance bien.</item>
+        <item>Merci de prendre soin de vous.</item>
+    </string-array>
+</resources>

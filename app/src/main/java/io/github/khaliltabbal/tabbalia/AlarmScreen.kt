@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -47,6 +48,17 @@ fun AlarmScreen(
                     textAlign = TextAlign.Center,
                 )
             }
+            state.thought?.let {
+                Surface(Modifier.fillMaxWidth().padding(vertical = 18.dp), RoundedCornerShape(20.dp), Color.White, Palette.Ink) {
+                    Text(
+                        it,
+                        Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                        fontSize = 24.sp,
+                        lineHeight = 32.sp,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 TakeButton(textSize = 40.sp, minHeight = 180.dp) { onTake(headline.dose.at) }
                 SecondaryButton(R.string.snooze, Palette.Ink) { onSnooze(headline.dose.at) }
@@ -57,6 +69,7 @@ fun AlarmScreen(
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 BigText(stringResource(R.string.taken_at, headline.dose.takenAt!!.asHour()), 44.sp)
                 NextDose(headline.next, state.now)
+                state.thought?.let { Thought(it) }
             }
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 SecondaryButton(R.string.undo, Color.White) { onUndo(headline.dose.at) }

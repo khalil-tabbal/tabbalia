@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 class Reminders(private val context: Context, private val phoneClock: () -> ZonedDateTime = ZonedDateTime::now) {
     private val store = DoseStore(context)
+    val thoughts = Thoughts(context, store)
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val versions = MutableStateFlow(0)
 
@@ -27,13 +28,19 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     fun home(): HomeState {
         val now = clock()
         val book = book(now)
+        val headline = book.headline(now)
         return HomeState(
             now,
-            book.headline(now),
+            headline,
             book.dosesOn(now.toLocalDate(), now),
             country = place().country,
             chosen = chosenPlace(),
             clockAlert = clockAlert(now),
+            thought = when (headline) {
+                is Headline.TakeNow -> thoughts.of(headline.dose.at)
+                is Headline.JustTaken -> thoughts.of(headline.dose.at)
+                is Headline.Waiting -> null
+            },
         )
     }
 

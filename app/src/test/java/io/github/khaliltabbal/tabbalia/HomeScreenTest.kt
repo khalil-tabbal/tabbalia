@@ -40,7 +40,7 @@ class HomeScreenTest {
             TabbaliaTheme {
                 val book = DoseBook(WeeklySchedule.DEFAULT, taken, Instant.EPOCH)
                 HomeScreen(
-                    HomeState(now, book.headline(now), book.dosesOn(now.toLocalDate(), now), "France", clockAlert = clockAlert),
+                    HomeState(now, book.headline(now), book.dosesOn(now.toLocalDate(), now), "France", clockAlert = clockAlert, thought = "Le vent passe, l’arbre reste."),
                     problem = problem,
                     onFix = { problem = null },
                     onMove = { clockAlert = null },

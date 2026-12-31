@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 
-private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY }
+private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS }
 
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             TabbaliaTheme {
                 var page by rememberSaveable { mutableStateOf(Page.HOME) }
-                BackHandler(page != Page.HOME) { page = if (page == Page.COUNTRY) Page.SETTINGS else Page.HOME }
+                BackHandler(page != Page.HOME) { page = if (page == Page.COUNTRY || page == Page.THOUGHTS) Page.SETTINGS else Page.HOME }
                 val state = rememberHomeState(reminders)
                 if (state.chosen == null || page == Page.COUNTRY) {
                     CountryScreen(
@@ -57,7 +57,24 @@ class MainActivity : ComponentActivity() {
                             AlarmService.stopIfDone(this)
                         },
                         onCountry = { page = Page.COUNTRY },
+                        onThoughts = { page = Page.THOUGHTS },
                         onBack = { page = Page.HOME },
+                    )
+                    return@TabbaliaTheme
+                }
+                if (page == Page.THOUGHTS) {
+                    var own by remember { mutableStateOf(reminders.thoughts.own()) }
+                    ThoughtsScreen(
+                        own,
+                        onAdd = {
+                            reminders.thoughts.add(it)
+                            own = reminders.thoughts.own()
+                        },
+                        onRemove = {
+                            reminders.thoughts.remove(it)
+                            own = reminders.thoughts.own()
+                        },
+                        onBack = { page = Page.SETTINGS },
                     )
                     return@TabbaliaTheme
                 }
