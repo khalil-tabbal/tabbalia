@@ -1,0 +1,60 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "One weekly pull request for small updates, one per major version. Nothing is merged automatically.",
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "timezone": "America/Guadeloupe",
+  "minimumReleaseAge": "7 days",
+  "labels": [
+    "dependencies"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Tools run by the workflows: zizmor and commitlint",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.yml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>zizmor)==(?<currentValue>[\\d.]+)"
+      ],
+      "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.yml$/"
+      ],
+      "matchStrings": [
+        "(?<depName>@commitlint/[a-z-]+)@(?<currentValue>[\\d.]+)"
+      ],
+      "datasourceTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest",
+        "pinDigest"
+      ],
+      "groupName": "small updates",
+      "schedule": [
+        "* * * * 6"
+      ]
+    },
+    {
+      "description": "The Kotlin version must be the one bundled with the Android Gradle Plugin: check it before merging",
+      "matchPackageNames": [
+        "com.android.application**",
+        "org.jetbrains.kotlin.plugin.compose**"
+      ],
+      "groupName": "Android Gradle Plugin and Kotlin"
+    }
+  ]
+}
