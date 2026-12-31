@@ -43,6 +43,7 @@ class HomeScreenTest {
                     onFix = { problem = null },
                     onTake = { taken = taken + (it to DoseRecord(DoseEvent.TAKEN, now.toInstant())) },
                     onUndo = { taken = taken - it },
+                    onHistory = {},
                     onSettings = {},
                 )
             }
@@ -77,6 +78,15 @@ class HomeScreenTest {
         compose.onNodeWithText("J’ai pris mon médicament").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("22h").performScrollTo().assertIsDisplayed()
         capture("accueil-grand-texte-bas")
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h772dp-xxhdpi")
+    fun `un telephone etroit au texte un peu agrandi reste lisible`() {
+        show(fontScale = 1.1f)
+        compose.onNodeWithText("Historique").performScrollTo()
+        capture("etroit-accueil")
+        compose.onNodeWithText("Réglages").performScrollTo().assertIsDisplayed()
     }
 
     @Test

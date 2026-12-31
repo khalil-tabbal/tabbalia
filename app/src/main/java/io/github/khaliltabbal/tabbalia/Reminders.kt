@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +27,19 @@ class Reminders(private val context: Context, private val clock: () -> ZonedDate
         val now = clock()
         val book = book(now)
         return HomeState(now, book.headline(now), book.dosesOn(now.toLocalDate(), now))
+    }
+
+    /** Du jour [from] au jour [to] compris. */
+    fun history(from: LocalDate, to: LocalDate): List<HistoryDay> {
+        val now = clock()
+        val book = book(now, from)
+        return generateSequence(from) { it.plusDays(1) }.takeWhile { it <= to }.map { book.historyOf(it, now) }.toList()
+    }
+
+    /** Premier jour qui a quelque chose à montrer. */
+    fun historyStart(): LocalDate {
+        val tracked = store.trackedSince().atZone(clock().zone).toLocalDate()
+        return minOf(tracked, store.firstDay() ?: tracked)
     }
 
     fun take(at: LocalDateTime) = change { store.record(at, DoseEvent.TAKEN, clock().toInstant()) }
@@ -87,10 +101,10 @@ class Reminders(private val context: Context, private val clock: () -> ZonedDate
         versions.value++
     }
 
-    private fun book(now: ZonedDateTime): DoseBook {
-        val records = store.records(now.toLocalDate().minusDays(DoseBook.SWEEP_DAYS))
-        return DoseBook(store.schedule(), records, store.trackedSince())
-    }
+    private fun book(
+        now: ZonedDateTime,
+        from: LocalDate = now.toLocalDate().minusDays(DoseBook.SWEEP_DAYS),
+    ) = DoseBook(store.schedule(), store.records(from), store.trackedSince())
 
     companion object {
         fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(

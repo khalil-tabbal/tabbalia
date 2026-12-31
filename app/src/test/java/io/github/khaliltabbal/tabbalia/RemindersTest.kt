@@ -10,6 +10,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -153,5 +154,15 @@ class RemindersTest {
         val slot = Slot(LocalTime.of(13, 0), enabled = false)
         reminders.saveSchedule(reminders.weeklySchedule().with(now.dayOfWeek, 2, slot))
         assertEquals(today(16), nextAlarm())
+    }
+
+    @Test
+    fun `l'historique garde les prises de plus d'un mois malgre un changement d'horaires`() {
+        reminders.take(lunch)
+        now = now.plusDays(60)
+        reminders.saveSchedule(WeeklySchedule.DEFAULT)
+        val day = reminders.history(lunch.toLocalDate(), lunch.toLocalDate()).single()
+        assertEquals(DoseStatus.TAKEN, day.doses.single { it.at == lunch }.status)
+        assertTrue(reminders.historyStart() <= lunch.toLocalDate())
     }
 }

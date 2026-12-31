@@ -32,4 +32,24 @@
     <string name="slot_later">%1$s, 15 minutes plus tard</string>
     <string name="copy_to_all_days">Copier sur tous les jours</string>
     <string name="copied_to_all_days">Copié sur tous les jours</string>
+    <string name="history">Historique</string>
+    <string name="view_day">Jour</string>
+    <string name="view_week">Semaine</string>
+    <string name="view_month">Mois</string>
+    <string name="previous">Précédent</string>
+    <string name="next">Suivant</string>
+    <string name="nothing_recorded">Rien n’est noté pour ce jour.</string>
+    <string name="touch_a_day">Touchez un jour pour le détail</string>
+    <string name="taken_out_of">%1$s sur %2$s</string>
+    <string name="day_future">À venir</string>
+    <string name="day_empty">Rien de noté</string>
+    <string name="day_ongoing">En cours</string>
+    <string name="day_taken">Tout est pris</string>
+    <plurals name="day_missed">
+        <item quantity="one">%1$d oubli</item>
+        <item quantity="many">%1$d oublis</item>
+        <item quantity="other">%1$d oublis</item>
+    </plurals>
+    <string name="legend_missed">Oubli</string>
+    <string name="taken_at_short">Pris à\u00A0%1$s</string>
 </resources>

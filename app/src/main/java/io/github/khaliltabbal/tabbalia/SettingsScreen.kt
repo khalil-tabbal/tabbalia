@@ -1,10 +1,8 @@
 package io.github.khaliltabbal.tabbalia
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +29,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -40,8 +37,6 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.DayOfWeek
@@ -58,29 +53,26 @@ fun SettingsScreen(
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
     var copied by rememberSaveable { mutableStateOf(false) }
-    val largeText = LocalDensity.current.fontScale > 1.3f
+    val cramped = isCramped()
 
     Surface(Modifier.fillMaxSize()) {
         Column(
             Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Choice(stringResource(R.string.back), selected = false, 20.sp, padding = 18.dp, onClick = onBack)
-                BigText(stringResource(R.string.settings), 30.sp, Modifier.semantics { heading() })
-            }
+            ScreenTitle(R.string.settings, onBack)
             Text(
                 stringResource(R.string.schedule_of, day.getDisplayName(TextStyle.FULL, Locale.FRENCH)),
                 fontSize = 22.sp,
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            DayPicker(day, perRow = if (largeText) 3 else 7) {
+            DayPicker(day, perRow = if (isCramped(300)) 3 else 7) {
                 day = it
                 copied = false
             }
             schedule.slots[day].orEmpty().forEachIndexed { index, slot ->
-                SlotRow(slot, largeText) {
+                SlotRow(slot, cramped) {
                     copied = false
                     onChange(schedule.with(day, index, it))
                 }
@@ -111,7 +103,7 @@ private fun DayPicker(selected: DayOfWeek, perRow: Int, onPick: (DayOfWeek) -> U
                     Choice(
                         name.take(3).replaceFirstChar { it.uppercase(Locale.FRENCH) },
                         day == selected,
-                        18.sp,
+                        if (perRow == 7) 18.sp.atMost(1f) else 18.sp,
                         Modifier.weight(1f).semantics {
                             contentDescription = name
                             this.selected = day == selected
@@ -125,7 +117,7 @@ private fun DayPicker(selected: DayOfWeek, perRow: Int, onPick: (DayOfWeek) -> U
 }
 
 @Composable
-private fun SlotRow(slot: Slot, largeText: Boolean, onChange: (Slot) -> Unit) {
+private fun SlotRow(slot: Slot, cramped: Boolean, onChange: (Slot) -> Unit) {
     val time = slot.time.asHour()
     Surface(shape = RoundedCornerShape(14.dp), color = Palette.Mist, contentColor = Palette.Ink) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -141,9 +133,9 @@ private fun SlotRow(slot: Slot, largeText: Boolean, onChange: (Slot) -> Unit) {
                     textDecoration = if (slot.enabled) null else TextDecoration.LineThrough,
                 )
                 Step("+", stringResource(R.string.slot_later, time)) { onChange(slot.shift(1)) }
-                if (!largeText) SlotToggle(slot, Modifier.weight(1.1f), onChange)
+                if (!cramped) SlotToggle(slot, Modifier.weight(1.1f), onChange)
             }
-            if (largeText) SlotToggle(slot, Modifier.fillMaxWidth(), onChange)
+            if (cramped) SlotToggle(slot, Modifier.fillMaxWidth(), onChange)
         }
     }
 }
@@ -173,29 +165,4 @@ private fun Step(sign: String, description: String, onClick: () -> Unit) {
         Modifier.size(52.dp).semantics { contentDescription = description },
         onClick = onClick,
     )
-}
-
-/** Bouton blanc bordé de bleu, plein quand il est choisi. */
-@Composable
-private fun Choice(
-    text: String,
-    selected: Boolean,
-    size: TextUnit,
-    modifier: Modifier = Modifier,
-    padding: Dp = 0.dp,
-    onClick: () -> Unit,
-) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(2.dp, Palette.Blue),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = if (selected) Palette.Blue else Color.White,
-            contentColor = if (selected) Color.White else Palette.Blue,
-        ),
-        contentPadding = PaddingValues(horizontal = padding),
-    ) {
-        ButtonText(text, size, FontWeight.SemiBold)
-    }
 }

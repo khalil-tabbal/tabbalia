@@ -62,6 +62,10 @@ class DoseBook(
     fun dosesOn(day: LocalDate, now: ZonedDateTime): List<Dose> =
         (schedule.times[day.dayOfWeek].orEmpty().map(day::atTime) + settledOn(day)).distinct().sorted().map { dose(it, now) }
 
+    /** Ce qui s'est passé ce jour-là : les heures sans rappel actif n'y sont pas. */
+    fun historyOf(day: LocalDate, now: ZonedDateTime) =
+        HistoryDay(day, dosesOn(day, now).filter { it.status != DoseStatus.UNKNOWN })
+
     /** Une prise confirmée ou oubliée reste visible même si son horaire a été changé depuis. */
     private fun settledOn(day: LocalDate): List<LocalDateTime> =
         records.filter { (at, record) -> at.toLocalDate() == day && record.event != DoseEvent.REMINDED }.keys.toList()

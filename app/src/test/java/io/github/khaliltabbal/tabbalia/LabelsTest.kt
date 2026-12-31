@@ -3,6 +3,7 @@ package io.github.khaliltabbal.tabbalia
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,7 +22,7 @@ class LabelsTest {
 
     @Test
     fun `la date est ecrite en toutes lettres`() {
-        assertEquals("Jeudi 14 janvier", at(14, 13).asDay())
+        assertEquals("Jeudi 14 janvier", at(14, 13).toLocalDate().asDay())
     }
 
     @Test
@@ -36,5 +37,14 @@ class LabelsTest {
         assertEquals("France : 14h00 (GMT+1)", at(14, 14, zone = "Europe/Paris").asClock())
         assertEquals("Canada : 9h05 (GMT-5)", at(14, 9, 5, "America/Toronto").asClock())
         assertEquals("13h00 (GMT)", at(14, 13).asClock())
+    }
+
+    @Test
+    fun `les periodes de l'historique se lisent en francais`() {
+        assertEquals("Vendredi 1er janvier", LocalDate.of(2027, 1, 1).asDay())
+        assertEquals("Du 11 au 17 janvier", LocalDate.of(2027, 1, 11).asWeek())
+        assertEquals("Du 28 décembre au 3 janvier", LocalDate.of(2026, 12, 28).asWeek())
+        assertEquals("Janvier 2027", LocalDate.of(2027, 1, 1).asMonth())
+        assertEquals("Jeu. 14", LocalDate.of(2027, 1, 14).asShortDay())
     }
 }

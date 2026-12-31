@@ -54,4 +54,11 @@ class DoseStoreTest {
         listOf(13L, 14L, 15L).forEach { store.record(lunch.plusDays(it - 14), TAKEN, now) }
         assertEquals(setOf(lunch, lunch.plusDays(1)), store.records(day).keys)
     }
+
+    @Test
+    fun `l'historique commence a la plus ancienne prise notee`() {
+        assertEquals(null, store.firstDay())
+        listOf(0L, -40L, -3L).forEach { store.record(lunch.plusDays(it), TAKEN, now) }
+        assertEquals(day.minusDays(40), store.firstDay())
+    }
 }
