@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="tabbalia_blue">#1747B5</color>
+    <color name="tabbalia_yellow">#FFC531</color>
 </resources>

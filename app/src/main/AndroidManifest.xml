@@ -41,7 +41,8 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
-            android:taskAffinity="" />
+            android:taskAffinity=""
+            android:theme="@style/Theme.Tabbalia.Alarm" />
 
         <service
             android:name=".AlarmService"
