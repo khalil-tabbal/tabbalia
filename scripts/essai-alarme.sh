@@ -28,6 +28,7 @@ echec() {
   echo "ÉCHEC : $*" >&2
   photo echec || true
   adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
+  adb shell dumpsys audio | grep -E 'state:|usage=' | tail -15 >&2 || true
   adb logcat -d -t 300 '*:W' | tail -80 >&2
   exit 1
 }
@@ -50,7 +51,7 @@ passer_root() { attendre 60 "le téléphone simulé refuse « adb root »" est_r
 contient() { grep -qE "$1" <<< "$2"; }
 sonne() { contient 'isForeground=true' "$(adb shell dumpsys activity services "$app")"; }
 alarme_visible() { contient 'ResumedActivity.*AlarmActivity' "$(adb shell dumpsys activity activities)"; }
-joue() { contient 'USAGE_ALARM.*state:started|state:started.*USAGE_ALARM' "$(adb shell dumpsys audio)"; }
+joue() { contient 'state:started.*usage=(USAGE_ALARM|4) ' "$(adb shell dumpsys audio)"; }
 verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true|mShowingLockscreen=true|isStatusBarKeyguard=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
 
 en_veille() { [[ "$(adb shell dumpsys deviceidle get deep | tr -d '\r')" == IDLE ]]; }
@@ -67,7 +68,14 @@ regler_fuseau() {
   if depuis 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
   [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || echec "le fuseau $1 est refusé"
 }
-regler_heure() { adb shell "date $1" > /dev/null; }
+# regler_heure <heure de Paris>. Transmise en temps universel : le vieil Android 8 se trompe parfois d'une heure avec l'heure d'été.
+regler_heure() {
+  local voulue reelle
+  voulue=$(TZ=Europe/Paris date -d "$1" +%s)
+  adb shell "date -u $(date -u -d "@$voulue" +%m%d%H%M%Y.%S)" > /dev/null
+  reelle=$(adb shell date +%s | tr -d '\r')
+  ((reelle >= voulue && reelle < voulue + 10)) || echec "l'heure n'est pas réglée"
+}
 
 dire "Installation"
 adb wait-for-device
@@ -76,7 +84,7 @@ passer_root
 adb shell settings put global auto_time 0
 regler_fuseau Europe/Paris
 # Deux heures avant l'alarme : à moins de trente minutes, Android refuse la veille prolongée.
-regler_heure 011411002027.00
+regler_heure '2027-01-14 11:00:00'
 adb install -r "$apk" > /dev/null
 if depuis 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
@@ -91,7 +99,7 @@ adb shell input keyevent SLEEP
 sleep 3
 endormir
 # Android sort lui-même de la veille un peu avant un réveil : l'état n'est donc plus vérifié ensuite.
-regler_heure 011412592027.40
+regler_heure '2027-01-14 12:59:40'
 attendre 90 "l'alarme de 13h n'a pas sonné" sonne
 attendre 30 "l'alarme ne s'affiche pas sur l'écran verrouillé" alarme_visible
 verrouille || echec "le téléphone n'était pas verrouillé"
@@ -108,7 +116,7 @@ passer_root
 if [[ "$(adb shell getprop ro.crypto.type | tr -d '\r')" == file ]]; then
   [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
 fi
-regler_heure 011415592027.40
+regler_heure '2027-01-14 15:59:40'
 attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
 attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
 sleep 3
