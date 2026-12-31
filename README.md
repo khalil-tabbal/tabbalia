@@ -20,6 +20,10 @@ The APK is then in `app/build/outputs/apk/debug/`.
 
 `scripts/alarm-trial.sh` checks the alarm on a simulated phone running Android 8, 12 and 16: locked screen with the app closed and the phone in Doze, reboot without entering the PIN, app update, time zone change, and an hour without an answer. CI runs it on every pull request. Do not use it on a real phone: it changes the clock and the PIN.
 
+## Security
+
+[SECURITY.md](SECURITY.md) explains how to check a download, how to report a vulnerability, and what the app does with your data.
+
 ## Contribute
 
 1. Every feature has its own issue. Issues are in French.

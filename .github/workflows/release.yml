@@ -45,8 +45,10 @@ jobs:
           TABBALIA_VERSION_CODE: ${{ github.run_number }}
         run: |
           export TABBALIA_VERSION_NAME="${GITHUB_REF_NAME#v}"
+          apk="tabbalia-$TABBALIA_VERSION_NAME.apk"
           ./gradlew testDebugUnitTest assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "tabbalia-$TABBALIA_VERSION_NAME.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$apk"
+          printf '\nSHA-256 (`%s`) : `%s`\n' "$apk" "$(sha256sum "$apk" | cut -d' ' -f1)" >> "$RUNNER_TEMP/notes.md"
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
