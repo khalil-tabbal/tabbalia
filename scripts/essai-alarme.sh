@@ -38,6 +38,9 @@ attendre() {
 }
 
 demarre() { [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; }
+# Juste après un démarrage, la liaison avec le téléphone peut encore se couper : la demande est alors refaite.
+est_root() { adb root > /dev/null 2>&1; adb wait-for-device; [[ "$(adb shell id -u 2>/dev/null | tr -d '\r')" == 0 ]]; }
+passer_root() { attendre 60 "le téléphone simulé refuse « adb root »" est_root; }
 # contient <motif> <texte> : pas de « commande | grep -q », peu fiable avec pipefail
 contient() { grep -qE "$1" <<< "$2"; }
 sonne() { contient 'isForeground=true' "$(adb shell dumpsys activity services "$app")"; }
@@ -50,8 +53,7 @@ regler_heure() { adb shell "date $1" > /dev/null; }
 dire "Installation"
 adb wait-for-device
 attendre 600 "le téléphone ne démarre pas" demarre
-adb root > /dev/null
-adb wait-for-device
+passer_root
 adb shell settings put global auto_time 0
 adb shell cmd alarm set-timezone Europe/Paris
 regler_heure 011412552027.00
@@ -80,8 +82,7 @@ adb reboot
 sleep 10
 adb wait-for-device
 attendre 900 "le téléphone ne redémarre pas" demarre
-adb root > /dev/null
-adb wait-for-device
+passer_root
 [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
 regler_heure 011415592027.40
 attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
