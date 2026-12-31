@@ -128,6 +128,8 @@ fi
 attendre 60 "aucune alarme n'est programmée après le redémarrage" programmee
 # Le téléphone simulé reprend le fuseau de la machine à chaque démarrage.
 regler_fuseau Europe/Paris
+# Écran éteint : sur un téléphone déverrouillé et allumé, Android n'affiche qu'un bandeau.
+adb shell input keyevent SLEEP
 regler_heure '2027-01-14 15:59:30'
 attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
 attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
