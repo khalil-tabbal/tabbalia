@@ -63,8 +63,14 @@ toucher() {
   [[ -n "${bas:-}" ]] || return 1
   adb shell input tap $(((gauche + droite) / 2)) $(((haut + bas) / 2))
 }
-# L'accueil d'un téléphone tout neuf peut repasser devant : l'application est alors rouverte.
-choisir_france() { adb shell am start -W -n "$app/.MainActivity" > /dev/null; toucher France; }
+# Au premier démarrage, l'écran d'accueil d'Android, trop lent, peut couvrir l'application d'un « ne répond pas ».
+choisir_france() {
+  local bloque
+  bloque=$(adb shell dumpsys window | grep -oE 'mCurrentFocus=.*Application Not Responding: [a-z0-9.]+' | grep -oE '[a-z0-9.]+$' | head -1 || true)
+  if [[ -n "$bloque" && "$bloque" != "$app" ]]; then adb shell am force-stop "$bloque"; fi
+  adb shell am start -W -n "$app/.MainActivity" > /dev/null
+  toucher France
+}
 passer_root() { attendre 60 "le téléphone simulé refuse « adb root »" est_root; }
 # contient <motif> <texte> : pas de « commande | grep -q », peu fiable avec pipefail
 contient() { grep -qE "$1" <<< "$2"; }
@@ -102,8 +108,6 @@ dire "Installation"
 adb wait-for-device
 attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
-# Un système lent à démarrer peut afficher « ne répond pas » par-dessus l'application.
-adb shell settings put global hide_error_dialogs 1
 # Sinon le réseau simulé remet le téléphone à l'heure de Londres.
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
