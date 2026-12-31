@@ -53,7 +53,7 @@ fun SettingsScreen(
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
     var copied by rememberSaveable { mutableStateOf(false) }
-    val largeText = LocalDensity.current.fontScale > 1.3f
+    val cramped = isCramped()
 
     Surface(Modifier.fillMaxSize()) {
         Column(
@@ -67,12 +67,12 @@ fun SettingsScreen(
                 lineHeight = 28.sp,
                 fontWeight = FontWeight.SemiBold,
             )
-            DayPicker(day, perRow = if (largeText) 3 else 7) {
+            DayPicker(day, perRow = if (isCramped(300)) 3 else 7) {
                 day = it
                 copied = false
             }
             schedule.slots[day].orEmpty().forEachIndexed { index, slot ->
-                SlotRow(slot, largeText) {
+                SlotRow(slot, cramped) {
                     copied = false
                     onChange(schedule.with(day, index, it))
                 }
@@ -103,7 +103,7 @@ private fun DayPicker(selected: DayOfWeek, perRow: Int, onPick: (DayOfWeek) -> U
                     Choice(
                         name.take(3).replaceFirstChar { it.uppercase(Locale.FRENCH) },
                         day == selected,
-                        18.sp,
+                        if (perRow == 7) 18.sp.atMost(1f) else 18.sp,
                         Modifier.weight(1f).semantics {
                             contentDescription = name
                             this.selected = day == selected
@@ -117,7 +117,7 @@ private fun DayPicker(selected: DayOfWeek, perRow: Int, onPick: (DayOfWeek) -> U
 }
 
 @Composable
-private fun SlotRow(slot: Slot, largeText: Boolean, onChange: (Slot) -> Unit) {
+private fun SlotRow(slot: Slot, cramped: Boolean, onChange: (Slot) -> Unit) {
     val time = slot.time.asHour()
     Surface(shape = RoundedCornerShape(14.dp), color = Palette.Mist, contentColor = Palette.Ink) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,9 +133,9 @@ private fun SlotRow(slot: Slot, largeText: Boolean, onChange: (Slot) -> Unit) {
                     textDecoration = if (slot.enabled) null else TextDecoration.LineThrough,
                 )
                 Step("+", stringResource(R.string.slot_later, time)) { onChange(slot.shift(1)) }
-                if (!largeText) SlotToggle(slot, Modifier.weight(1.1f), onChange)
+                if (!cramped) SlotToggle(slot, Modifier.weight(1.1f), onChange)
             }
-            if (largeText) SlotToggle(slot, Modifier.fillMaxWidth(), onChange)
+            if (cramped) SlotToggle(slot, Modifier.fillMaxWidth(), onChange)
         }
     }
 }

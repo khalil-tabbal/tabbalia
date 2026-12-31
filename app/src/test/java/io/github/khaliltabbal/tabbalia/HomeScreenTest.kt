@@ -81,6 +81,15 @@ class HomeScreenTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h772dp-xxhdpi")
+    fun `un telephone etroit au texte un peu agrandi reste lisible`() {
+        show(fontScale = 1.1f)
+        compose.onNodeWithText("Historique").performScrollTo()
+        capture("etroit-accueil")
+        compose.onNodeWithText("Réglages").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
     fun `un reglage qui bloque les rappels est signale et se corrige`() {
         problem = Problem.NOTIFICATIONS
         show()

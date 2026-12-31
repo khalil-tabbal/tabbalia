@@ -70,4 +70,13 @@ class SettingsScreenTest {
         tap("22h, 15 minutes plus tôt")
         compose.onNodeWithText("Copier sur tous les jours").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    @Config(qualifiers = "w360dp-h772dp-xxhdpi")
+    fun `un telephone etroit au texte un peu agrandi reste lisible`() {
+        schedule = schedule.with(THURSDAY, 2, Slot(LocalTime.of(12, 45)))
+        show(fontScale = 1.1f)
+        compose.capture("etroit-reglages")
+        compose.onNodeWithText("12h45").performScrollTo().assertIsDisplayed()
+    }
 }

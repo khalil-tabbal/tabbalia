@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -109,7 +110,7 @@ fun HomeScreen(
 
 @Composable
 private fun Navigation(onHistory: () -> Unit, onSettings: () -> Unit) {
-    if (LocalDensity.current.fontScale > 1.3f) {
+    if (isCramped()) {
         SecondaryButton(R.string.history, Palette.Blue, onClick = onHistory)
         SecondaryButton(R.string.settings, Palette.Blue, onClick = onSettings)
     } else {
@@ -226,10 +227,10 @@ private fun Card(background: Color, content: Color, modifier: Modifier, body: @C
     }
 }
 
-/** Trois prises par ligne, deux quand le texte est agrandi : « À prendre » doit tenir en entier. */
+/** Trois prises par ligne, deux quand la place manque : « À prendre » doit tenir en entier. */
 @Composable
 private fun DayGrid(doses: List<Dose>) {
-    val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 3
+    val perRow = if (isCramped()) 2 else 3
     Column(
         Modifier.background(Palette.Mist, RoundedCornerShape(20.dp)).padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -327,3 +328,13 @@ fun Choice(
 /** Un texte court dans une case étroite ne grandit que jusqu'à [scale] fois sa taille. */
 @Composable
 fun TextUnit.atMost(scale: Float): TextUnit = this * minOf(1f, scale / LocalDensity.current.fontScale)
+
+/**
+ * Vrai si l'écran est trop étroit pour la taille de texte choisie. Un téléphone de 360 dp au texte
+ * à peine agrandi, réglage courant chez Samsung, est déjà concerné.
+ */
+@Composable
+fun isCramped(comfortableWidth: Int = 345): Boolean {
+    val width = LocalWindowInfo.current.containerDpSize.width.value
+    return width / LocalDensity.current.fontScale < comfortableWidth
+}

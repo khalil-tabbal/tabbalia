@@ -74,7 +74,7 @@ fun HistoryScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 HistoryView.entries.forEach {
                     val tab = Modifier.weight(1f).semantics { selected = it == view }
-                    Choice(stringResource(it.label), it == view, 20.sp.atMost(1.3f), tab) { view = it }
+                    Choice(stringResource(it.label), it == view, 20.sp.atMost(1f), tab) { view = it }
                 }
             }
             BigText(view.title(first), 26.sp)
@@ -135,7 +135,7 @@ private fun DayDetail(day: HistoryDay, zone: ZoneId) {
 
 @Composable
 private fun Week(days: List<HistoryDay>, today: LocalDate, onOpen: (LocalDate) -> Unit) {
-    val largeText = LocalDensity.current.fontScale > 1.3f
+    val cramped = isCramped()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         days.forEach { day ->
             val description = day.describe(today)
@@ -147,14 +147,23 @@ private fun Week(days: List<HistoryDay>, today: LocalDate, onOpen: (LocalDate) -
                 color = Palette.Mist,
                 contentColor = Palette.Ink,
             ) {
-                Row(
+                Column(
                     Modifier.heightIn(min = 66.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                 ) {
-                    Label(day.date.asShortDay(), Modifier.weight(0.8f))
-                    if (!largeText) Marks(day, today, Modifier.weight(1.5f))
-                    Label(day.sum(today), Modifier.weight(0.8f), TextAlign.End)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Label(day.date.asShortDay(), Modifier.weight(0.8f))
+                        when {
+                            cramped -> Unit
+                            day.date <= today -> Marks(day, Modifier.weight(1.5f), Alignment.CenterHorizontally)
+                            else -> Box(Modifier.weight(1.5f))
+                        }
+                        Label(day.sum(today), Modifier.weight(0.8f), TextAlign.End)
+                    }
+                    if (cramped && day.date <= today) Marks(day, Modifier, Alignment.Start)
                 }
             }
         }
@@ -167,13 +176,13 @@ private fun Label(text: String, modifier: Modifier, align: TextAlign = TextAlign
 }
 
 @Composable
-private fun Marks(day: HistoryDay, today: LocalDate, modifier: Modifier) {
+private fun Marks(day: HistoryDay, modifier: Modifier, align: Alignment.Horizontal) {
     FlowRow(
         modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(4.dp, align),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (day.date <= today) day.doses.forEach { Mark(it.status) }
+        day.doses.forEach { Mark(it.status) }
     }
 }
 

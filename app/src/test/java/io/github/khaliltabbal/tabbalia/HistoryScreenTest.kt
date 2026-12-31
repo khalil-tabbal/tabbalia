@@ -104,4 +104,15 @@ class HistoryScreenTest {
         compose.capture("historique-mois-grand-texte")
         compose.onNodeWithText("Précédent").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    @Config(qualifiers = "w360dp-h772dp-xxhdpi")
+    fun `un telephone etroit au texte un peu agrandi reste lisible`() {
+        show(fontScale = 1.1f)
+        tap("Semaine")
+        compose.capture("etroit-semaine")
+        tap("Mois")
+        compose.capture("etroit-mois")
+        compose.onNodeWithText("Précédent").performScrollTo().assertIsDisplayed()
+    }
 }
