@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.lifecycleScope
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZonedDateTime
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -72,13 +73,32 @@ fun rememberHomeState(reminders: Reminders): HomeState {
 
 private const val MINUTE_MS = 60_000L
 
-data class HomeState(val now: ZonedDateTime, val headline: Headline, val today: List<Dose>)
+data class HomeState(
+    val now: ZonedDateTime,
+    val headline: Headline,
+    val today: List<Dose>,
+    val country: String? = null,
+    /** Null tant que personne n'a choisi le pays. */
+    val chosen: Place? = null,
+    val clockAlert: ClockAlert? = null,
+)
+
+/** L'heure affichée par le téléphone n'est pas celle que suivent les rappels. */
+sealed interface ClockAlert {
+    /** Le téléphone est passé à l'heure de [place]. */
+    data class Travel(val place: Place, val shown: LocalTime) : ClockAlert
+
+    /** Le téléphone se trompe d'heure pour son propre pays. */
+    data class WrongHour(val shown: LocalTime) : ClockAlert
+}
 
 @Composable
 fun HomeScreen(
     state: HomeState,
     problem: Problem?,
     onFix: (Problem) -> Unit,
+    onMove: (Place) -> Unit,
+    onStay: () -> Unit,
     onTake: (LocalDateTime) -> Unit,
     onUndo: (LocalDateTime) -> Unit,
     onHistory: () -> Unit,
@@ -97,9 +117,10 @@ fun HomeScreen(
             ) {
                 Column {
                     BigText(state.now.toLocalDate().asDay(), 28.sp, Modifier.semantics { heading() })
-                    Text(state.now.asClock(), fontSize = 18.sp, lineHeight = 24.sp)
+                    Text(state.now.asClock(state.country), fontSize = 18.sp, lineHeight = 24.sp)
                 }
                 if (problem != null) ProblemCard(problem) { onFix(problem) }
+                state.clockAlert?.let { ClockCard(it, state, onMove, onStay) }
                 HeadlineCard(state, onTake, onUndo, Modifier.weight(1f))
                 if (state.today.isNotEmpty()) DayGrid(state.today)
                 Navigation(onHistory, onSettings)
@@ -124,6 +145,28 @@ private fun Navigation(onHistory: () -> Unit, onSettings: () -> Unit) {
 /** Un rappel qui ne peut pas sonner est le pire défaut : le dire avant tout le reste. */
 @Composable
 private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
+    Notice(stringResource(problem.message)) { NoticeButton(stringResource(R.string.fix), onFix) }
+}
+
+@Composable
+private fun ClockCard(alert: ClockAlert, state: HomeState, onMove: (Place) -> Unit, onStay: () -> Unit) {
+    val here = state.country ?: stringResource(R.string.chosen_country)
+    when (alert) {
+        is ClockAlert.Travel -> {
+            val there = alert.place.country ?: alert.place.city
+            Notice(stringResource(R.string.travel_question, there, alert.shown.asTime(), here)) {
+                NoticeButton(stringResource(R.string.travel_yes, there)) { onMove(alert.place) }
+                SecondaryButton(stringResource(R.string.travel_no, here), Palette.Ink, onClick = onStay)
+            }
+        }
+
+        is ClockAlert.WrongHour ->
+            Notice(stringResource(R.string.wrong_hour, alert.shown.asTime(), state.now.toLocalTime().asTime(), here)) {}
+    }
+}
+
+@Composable
+private fun Notice(text: String, actions: @Composable () -> Unit) {
     Surface(
         shape = RoundedCornerShape(20.dp),
         color = Color.White,
@@ -131,16 +174,21 @@ private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
         border = BorderStroke(3.dp, Palette.Ink),
     ) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(problem.message), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
-            Button(
-                onClick = onFix,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Palette.Ink, contentColor = Color.White),
-            ) {
-                ButtonText(stringResource(R.string.fix), 20.sp, FontWeight.SemiBold)
-            }
+            Text(text, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+            actions()
         }
+    }
+}
+
+@Composable
+private fun NoticeButton(text: String, onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = Palette.Ink, contentColor = Color.White),
+    ) {
+        ButtonText(text, 20.sp, FontWeight.SemiBold)
     }
 }
 
@@ -168,7 +216,7 @@ private fun HeadlineCard(
 
         is Headline.JustTaken -> Card(Palette.Blue, Color.White, modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val time = headline.dose.takenAt!!.hourIn(state.now.zone)
+                val time = headline.dose.takenAt!!.asHour()
                 BigText(stringResource(R.string.taken_at, time), 34.sp)
                 NextDose(headline.next, state.now)
             }
@@ -186,7 +234,11 @@ private fun HeadlineCard(
 }
 
 @Composable
-fun SecondaryButton(label: Int, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun SecondaryButton(label: Int, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) =
+    SecondaryButton(stringResource(label), color, modifier, onClick)
+
+@Composable
+fun SecondaryButton(label: String, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     OutlinedButton(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().heightIn(min = 64.dp),
@@ -194,7 +246,7 @@ fun SecondaryButton(label: Int, color: Color, modifier: Modifier = Modifier, onC
         border = BorderStroke(2.dp, color),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = color),
     ) {
-        ButtonText(stringResource(label), 20.sp, FontWeight.SemiBold)
+        ButtonText(label, 20.sp, FontWeight.SemiBold)
     }
 }
 

@@ -1,9 +1,7 @@
 package io.github.khaliltabbal.tabbalia
 
-import android.icu.util.TimeZone
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -45,14 +43,10 @@ fun ZonedDateTime.asNext(now: ZonedDateTime): String {
 }
 
 /** « Maroc : 13h02 (GMT) » : lève le doute sur l'heure suivie par les rappels. */
-fun ZonedDateTime.asClock(): String {
-    val time = "%dh%02d".format(Locale.ROOT, hour, minute)
+fun ZonedDateTime.asClock(country: String?): String {
     val offset = format(DateTimeFormatter.ofPattern("O", Locale.ROOT))
-    return listOfNotNull(zone.country(), "$time ($offset)").joinToString(" : ")
+    return listOfNotNull(country, "${toLocalTime().asTime()} ($offset)").joinToString(" : ")
 }
 
-private fun ZoneId.country(): String? {
-    // « 001 » désigne le monde entier : c'est la réponse pour GMT ou UTC.
-    val region = runCatching { TimeZone.getRegion(id) }.getOrNull()?.takeIf { it.length == 2 } ?: return null
-    return Locale.Builder().setRegion(region).build().getDisplayCountry(Locale.FRENCH)
-}
+/** « 13h00 » : les minutes sont toujours là, pour une horloge. */
+fun LocalTime.asTime(): String = "%dh%02d".format(Locale.ROOT, hour, minute)

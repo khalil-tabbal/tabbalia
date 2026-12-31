@@ -48,7 +48,9 @@ import java.util.Locale
 fun SettingsScreen(
     schedule: WeeklySchedule,
     today: DayOfWeek,
+    country: String?,
     onChange: (WeeklySchedule) -> Unit,
+    onCountry: () -> Unit,
     onBack: () -> Unit,
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
@@ -89,6 +91,11 @@ fun SettingsScreen(
                 val label = if (copied) R.string.copied_to_all_days else R.string.copy_to_all_days
                 ButtonText(stringResource(label), 20.sp, FontWeight.ExtraBold)
             }
+            SecondaryButton(
+                stringResource(R.string.country_of, country ?: stringResource(R.string.country_unknown)),
+                Palette.Blue,
+                onClick = onCountry,
+            )
         }
     }
 }

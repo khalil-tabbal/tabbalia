@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import org.junit.Rule
@@ -31,6 +32,7 @@ class HomeScreenTest {
 
     private var now by mutableStateOf(ZonedDateTime.of(2027, 1, 14, 13, 2, 0, 0, ZoneId.of("Europe/Paris")))
     private var taken by mutableStateOf(mapOf<LocalDateTime, DoseRecord>())
+    private var clockAlert by mutableStateOf<ClockAlert?>(null)
     private var problem by mutableStateOf<Problem?>(null)
 
     private fun show(fontScale: Float = 1f) = compose.setContent {
@@ -38,9 +40,11 @@ class HomeScreenTest {
             TabbaliaTheme {
                 val book = DoseBook(WeeklySchedule.DEFAULT, taken, Instant.EPOCH)
                 HomeScreen(
-                    HomeState(now, book.headline(now), book.dosesOn(now.toLocalDate(), now)),
+                    HomeState(now, book.headline(now), book.dosesOn(now.toLocalDate(), now), "France", clockAlert = clockAlert),
                     problem = problem,
                     onFix = { problem = null },
+                    onMove = { clockAlert = null },
+                    onStay = { clockAlert = null },
                     onTake = { taken = taken + (it to DoseRecord(DoseEvent.TAKEN, now.toInstant())) },
                     onUndo = { taken = taken - it },
                     onHistory = {},
@@ -97,6 +101,25 @@ class HomeScreenTest {
         capture("accueil-reglage-manquant")
         compose.onNodeWithText("Corriger").performClick()
         compose.onNodeWithText("Corriger").assertDoesNotExist()
+    }
+
+    @Test
+    fun `un voyage se regle en un appui`() {
+        clockAlert = ClockAlert.Travel(Place.MOROCCO_PLACE, LocalTime.of(12, 2))
+        show()
+        capture("accueil-voyage")
+        compose.onNodeWithText("Garder\u00A0: France").assertIsDisplayed()
+        compose.onNodeWithText("Changer pour\u00A0: Maroc").performClick()
+        compose.onNodeWithText("Garder\u00A0: France").assertDoesNotExist()
+    }
+
+    @Test
+    fun `une heure de telephone fausse est signalee`() {
+        clockAlert = ClockAlert.WrongHour(LocalTime.of(14, 2))
+        show()
+        capture("accueil-heure-fausse")
+        compose.onNodeWithText("Votre téléphone affiche 14h02, mais il est 13h02 (France). Les rappels sonnent à la bonne heure.")
+            .assertIsDisplayed()
     }
 
     private fun capture(name: String) = compose.capture(name)

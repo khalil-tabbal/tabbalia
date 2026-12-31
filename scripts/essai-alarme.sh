@@ -53,7 +53,7 @@ attendre 600 "le téléphone ne démarre pas" demarre
 adb root > /dev/null
 adb wait-for-device
 adb shell settings put global auto_time 0
-adb shell cmd alarm set-timezone Africa/Casablanca
+adb shell cmd alarm set-timezone Europe/Paris
 regler_heure 011412552027.00
 adb install -r "$apk" > /dev/null
 adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS

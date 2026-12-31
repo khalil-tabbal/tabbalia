@@ -1,6 +1,7 @@
 package io.github.khaliltabbal.tabbalia
 
 import android.app.Application
+import android.database.sqlite.SQLiteDatabase
 import io.github.khaliltabbal.tabbalia.DoseEvent.REMINDED
 import io.github.khaliltabbal.tabbalia.DoseEvent.TAKEN
 import java.time.Instant
@@ -60,5 +61,24 @@ class DoseStoreTest {
         assertEquals(null, store.firstDay())
         listOf(0L, -40L, -3L).forEach { store.record(lunch.plusDays(it), TAKEN, now) }
         assertEquals(day.minusDays(40), store.firstDay())
+    }
+
+    @Test
+    fun `une base de la premiere version garde ses prises`() {
+        store.close()
+        val file = context.createDeviceProtectedStorageContext().getDatabasePath("tabbalia.db")
+        context.createDeviceProtectedStorageContext().deleteDatabase("tabbalia.db")
+        file.parentFile!!.mkdirs()
+        SQLiteDatabase.openOrCreateDatabase(file, null).use {
+            it.execSQL("CREATE TABLE dose (at TEXT PRIMARY KEY, event TEXT NOT NULL, moment INTEGER NOT NULL)")
+            it.execSQL("INSERT INTO dose VALUES ('$lunch', 'TAKEN', ${now.toEpochMilli()})")
+            it.version = 1
+        }
+        val upgraded = DoseStore(context)
+        assertEquals(mapOf(lunch to DoseRecord(TAKEN, now)), upgraded.records(day))
+        assertEquals(null, upgraded.setting("place"))
+        upgraded.saveSettings("place" to "Europe/Paris")
+        assertEquals("Europe/Paris", upgraded.setting("place"))
+        upgraded.close()
     }
 }

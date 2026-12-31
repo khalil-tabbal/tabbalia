@@ -8,5 +8,6 @@ class TabbaliaApp : Application() {
     override fun onCreate() {
         super.onCreate()
         AlarmNotification.createChannel(this)
+        TravelNotification.createChannel(this)
     }
 }
