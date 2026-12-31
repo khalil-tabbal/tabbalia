@@ -144,6 +144,8 @@ fi
 wait_for 60 "no alarm is scheduled after the reboot" scheduled
 # The simulated phone takes the machine's time zone at every boot.
 set_time_zone Europe/Paris
+# Screen off: on an unlocked phone in use, Android only shows a banner.
+adb shell input keyevent SLEEP
 set_clock '2027-01-14 15:59:30'
 wait_for 90 "the 16:00 alarm did not ring after the reboot" ringing
 wait_for 30 "the alarm does not show before the PIN is entered" alarm_visible
