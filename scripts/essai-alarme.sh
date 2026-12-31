@@ -27,6 +27,7 @@ photo() { adb exec-out screencap -p > "$images/$1.png"; }
 echec() {
   echo "ÉCHEC : $*" >&2
   photo echec || true
+  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' >&2 || true
   adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
   adb shell dumpsys audio | grep -E 'state:|usage=' | tail -15 >&2 || true
   adb logcat -d -t 300 '*:W' | tail -80 >&2
@@ -85,6 +86,8 @@ dire "Installation"
 adb wait-for-device
 attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
+# Un système lent à démarrer peut afficher « ne répond pas » par-dessus l'application.
+adb shell settings put global hide_error_dialogs 1
 # Sinon le réseau simulé remet le téléphone à l'heure de Londres.
 adb shell settings put global auto_time 0
 adb shell settings put global auto_time_zone 0
@@ -136,4 +139,5 @@ attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
 sleep 3
 photo 3-alarme-apres-redemarrage
 
+[[ -z "$(adb logcat -d -b crash | grep "$app")" ]] || echec "l'application s'est arrêtée toute seule"
 dire "Tout est bon. Images : $images"
