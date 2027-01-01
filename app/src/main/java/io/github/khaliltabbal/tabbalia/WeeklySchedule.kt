@@ -23,6 +23,12 @@ data class WeeklySchedule(val slots: Map<DayOfWeek, List<Slot>>) {
         return WeeklySchedule(slots + (day to changed))
     }
 
+    fun add(day: DayOfWeek, time: LocalTime) =
+        WeeklySchedule(slots + (day to (slots[day].orEmpty() + Slot(time)).sortedBy { it.time }))
+
+    fun remove(day: DayOfWeek, index: Int) =
+        WeeklySchedule(slots + (day to slots[day].orEmpty().filterIndexed { i, _ -> i != index }))
+
     fun copyToAllDays(day: DayOfWeek) = WeeklySchedule(DayOfWeek.entries.associateWith { slots[day].orEmpty() })
 
     /**

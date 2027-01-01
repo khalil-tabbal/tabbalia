@@ -82,4 +82,25 @@ class WeeklyScheduleTest {
         val copied = WeeklySchedule(WeeklySchedule.DEFAULT.slots + (DayOfWeek.MONDAY to slots)).copyToAllDays(DayOfWeek.MONDAY)
         assertEquals(DayOfWeek.entries.associateWith { slots }, copied.slots)
     }
+
+    @Test
+    fun `an added time takes its place in the day`() {
+        val schedule = WeeklySchedule.DEFAULT.add(DayOfWeek.THURSDAY, LocalTime.of(8, 30))
+        assertEquals(at(14, 8, 30), schedule.nextAfter(at(14, 7)))
+        assertEquals(Slot(LocalTime.of(8, 30)), schedule.slots.getValue(DayOfWeek.THURSDAY)[1])
+        assertEquals(at(15, 10), schedule.nextAfter(at(15, 7)))
+    }
+
+    @Test
+    fun `a day without any time accepts a new one`() {
+        val schedule = WeeklySchedule(emptyMap()).add(DayOfWeek.THURSDAY, LocalTime.of(8, 0))
+        assertEquals(at(14, 8), schedule.nextAfter(at(14, 7)))
+    }
+
+    @Test
+    fun `a removed time no longer rings that day`() {
+        val schedule = WeeklySchedule.DEFAULT.remove(DayOfWeek.THURSDAY, 2)
+        assertEquals(at(14, 16), schedule.nextAfter(at(14, 12)))
+        assertEquals(at(15, 13), schedule.nextAfter(at(15, 12)))
+    }
 }
