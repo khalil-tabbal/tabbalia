@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  journal:
-    name: Rappel du journal des versions
+  changelog:
+    name: Changelog reminder
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -23,14 +23,15 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      # Un rappel, pas un blocage : certains changements du code sont invisibles pour l'utilisateur.
+      # A reminder, not a gate: some code changes are invisible to users.
       - run: |
           changed=$(git diff --name-only HEAD^1)
           if grep -q '^app/src/main/' <<< "$changed" && ! grep -qx 'CHANGELOG.md' <<< "$changed"; then
-            echo "::warning file=CHANGELOG.md::L'application change. Si cela se voit à l'usage, ajoutez une ligne sous « Non publié »."
+            echo "::warning file=CHANGELOG.md::The app changes. If users can notice it, add a line under \"Non publié\" in CHANGELOG.md."
           fi
 
   android:
+    # The "Protéger main" branch rule requires this exact name: change both together.
     name: Lint, tests et APK
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -52,18 +53,18 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: rapports
+          name: reports
           path: app/build/reports
 
-  alarme:
-    name: Alarme sur un téléphone simulé (Android ${{ matrix.android }})
+  alarm:
+    name: Alarm on a simulated phone (Android ${{ matrix.android }})
     needs: android
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { android: 8, api: 26 } # la plus ancienne version acceptée
-          - { android: 12, api: 31 } # premières restrictions sur les alarmes exactes
+          - { android: 8, api: 26 } # oldest supported version
+          - { android: 12, api: 31 } # first limits on exact alarms
           - { android: 16, api: 36 }
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -74,7 +75,7 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: tabbalia-debug
-      - name: Autoriser l'accélération matérielle
+      - name: Enable hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
@@ -84,9 +85,9 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           profile: pixel_5
-          script: scripts/essai-alarme.sh app-debug.apk
+          script: scripts/alarm-trial.sh app-debug.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: essai-alarme-android-${{ matrix.android }}
-          path: app/build/essai-alarme
+          name: alarm-trial-android-${{ matrix.android }}
+          path: app/build/alarm-trial

@@ -1,6 +1,6 @@
 [versions]
 agp = "9.5.3"
-# Version de Kotlin fournie par l'Android Gradle Plugin : à changer avec lui.
+# Kotlin version bundled with the Android Gradle Plugin: change them together.
 kotlin = "2.2.10"
 composeBom = "2026.12.00"
 activityCompose = "1.13.1"

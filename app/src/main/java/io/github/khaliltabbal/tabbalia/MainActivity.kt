@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         reminders.schedule()
         if (savedInstanceState == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // Android n'affiche la question qu'une ou deux fois ; ensuite, l'accueil guide vers le réglage.
+            // Android only asks once or twice; after that, the home screen leads to the setting.
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
@@ -135,7 +135,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Une autorisation a pu changer dans les réglages du téléphone.
+        // A permission may have changed in the phone settings.
         reminders.schedule()
     }
 }
@@ -158,7 +158,7 @@ private fun MusicPage(music: Music, onBack: () -> Unit) {
         val player = playing?.let(music::player)?.apply { start() }
         onDispose { player?.release() }
     }
-    // Pas de musique qui continue une fois l'application quittée.
+    // No music left playing once the app is closed.
     LifecycleStartEffect(Unit) { onStopOrDispose { playing = null } }
     MusicScreen(
         chosen,

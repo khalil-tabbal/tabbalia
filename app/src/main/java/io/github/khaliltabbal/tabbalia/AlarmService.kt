@@ -13,8 +13,8 @@ import android.os.Vibrator
 import java.time.LocalDateTime
 
 /**
- * Fait sonner et vibrer le téléphone jusqu'à une réponse, ou pendant trois minutes. La notification
- * reste ensuite affichée, et [Reminders] fait sonner de nouveau dix minutes après.
+ * Rings and vibrates until someone answers, or for three minutes. The notification then stays,
+ * and [Reminders] rings again ten minutes later.
  */
 class AlarmService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -33,7 +33,7 @@ class AlarmService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Relancé par Android après un arrêt forcé : retrouver la prise en cours.
+        // Restarted by Android after being killed: find the current dose again.
         val dose = intent?.getStringExtra(ReminderReceiver.DOSE)?.let(LocalDateTime::parse)
             ?: (reminders.home().headline as? Headline.TakeNow)?.dose?.at
         if (dose == null) {
@@ -67,7 +67,7 @@ class AlarmService : Service() {
         player?.release()
         player = sound?.apply {
             setVolume(MIN_VOLUME, MIN_VOLUME)
-            // Lecture interrompue par une erreur : finir avec la sonnerie simple.
+            // Playback failed midway: finish with the simple chime.
             setOnErrorListener { _, _, _ ->
                 start(reminders.music.player(Sound.Included(Tune.CHIME)))
                 true
@@ -76,7 +76,7 @@ class AlarmService : Service() {
         }
     }
 
-    @Suppress("DEPRECATION") // L'équivalent récent n'existe pas sur Android 8 à 12.
+    @Suppress("DEPRECATION") // The newer equivalent does not exist on Android 8 to 12.
     private fun vibrate() {
         val pattern = VibrationEffect.createWaveform(longArrayOf(0, 600, 900), 0)
         getSystemService(Vibrator::class.java).vibrate(pattern, Music.ALARM)
@@ -105,7 +105,7 @@ class AlarmService : Service() {
             context.getSystemService(NotificationManager::class.java).cancel(AlarmNotification.ID)
         }
 
-        /** Retire l'alarme d'une prise devenue oubliée. */
+        /** Removes the alarm of a dose that is now missed. */
         fun stopIfDone(context: Context) {
             if (context.reminders.home().headline !is Headline.TakeNow) stop(context)
         }

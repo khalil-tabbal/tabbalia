@@ -1,33 +1,36 @@
 # Tabbalia
 
-Application Android de rappels de médicaments, pensée pour les personnes âgées : de gros boutons, un seul appui pour confirmer une prise, aucun compte.
+English · [Français](README.fr.md)
 
-> Tabbalia aide à ne pas oublier. Elle ne remplace pas l'avis d'un médecin ou d'un pharmacien.
+An Android medicine reminder designed for older people: big buttons, one tap to confirm a dose, no account. The app is in French for now.
 
-## Construire l'application
+> Tabbalia helps you remember. It does not replace the advice of a doctor or pharmacist.
 
-Il faut un JDK 21 et le SDK Android (API 37.2).
+## Build the app
+
+You need JDK 21 and the Android SDK (API 37.2).
 
 ```bash
 ./gradlew lintDebug testDebugUnitTest assembleDebug
 ```
 
-L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
+The APK is then in `app/build/outputs/apk/debug/`.
 
-## Essayer l'alarme
+## Try the alarm
 
-`scripts/essai-alarme.sh` vérifie l'alarme sur un téléphone simulé, sous Android 8, 12 et 16 : écran verrouillé, application fermée et veille prolongée (Doze), redémarrage sans saisir le code, mise à jour, changement de fuseau, et une heure sans réponse. La CI le lance à chaque pull request. Ne pas l'utiliser sur un vrai téléphone : il en change l'heure et le code.
+`scripts/alarm-trial.sh` checks the alarm on a simulated phone running Android 8, 12 and 16: locked screen with the app closed and the phone in Doze, reboot without entering the PIN, app update, time zone change, and an hour without an answer. CI runs it on every pull request. Do not use it on a real phone: it changes the clock and the PIN.
 
-## Contribuer
+## Contribute
 
-1. Chaque fonctionnalité a son ticket.
-2. Une branche et une pull request par ticket, avec `Closes #numéro`.
-3. Un changement visible ajoute sa ligne dans [CHANGELOG.md](CHANGELOG.md), sous « Non publié » (Ajouté, Modifié, Obsolète, Supprimé, Corrigé ou Sécurité). Un changement qui casse l'existant commence par « **Incompatible :** ».
-4. Les commits et le titre de la pull request sont en anglais et suivent [Conventional Commits 1.0.0](https://www.conventionalcommits.org/fr/v1.0.0/). La CI vérifie leur format avec commitlint.
-5. Dans `.github/workflows`, chaque action est figée sur un commit, avec sa version en commentaire. La CI y cherche les failles avec [zizmor](https://docs.zizmor.sh/) ; pour le lancer soi-même : `uvx zizmor .github`.
-6. La CI (lint, tests, construction de l'APK) doit être verte avant de fusionner.
+1. Every feature has its own issue. Issues are in French.
+2. One branch and one pull request per issue, with `Closes #number`.
+3. Code, comments and tests are in English. Texts shown to users are in French and live in `app/src/main/res/values`.
+4. A visible change adds a line to [CHANGELOG.md](CHANGELOG.md), which is in French, under "Non publié" (Ajouté, Modifié, Obsolète, Supprimé, Corrigé or Sécurité). A breaking change starts with "**Incompatible :**".
+5. Commits and pull request titles are in English and follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). CI checks their format with commitlint.
+6. In `.github/workflows`, every action is pinned to a commit, with its version in a comment. CI looks for vulnerabilities there with [zizmor](https://docs.zizmor.sh/); to run it yourself: `uvx zizmor .github`.
+7. CI (lint, tests, APK build) must be green before merging.
 
-Exemples de commits :
+Commit examples:
 
 ```text
 feat(alarm): let the user pick a music file
@@ -35,11 +38,11 @@ fix(history): show doses taken after midnight on the right day
 docs: explain how to build the app
 ```
 
-Les types courants sont `feat` (nouveauté), `fix` (correction), `docs`, `test`, `refactor`, `ci` et `build`. Un `!` avant les deux-points signale un changement incompatible.
+Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `ci` and `build`. A `!` before the colon marks a breaking change.
 
-## Publier une version
+## Publish a version
 
-1. Dans `CHANGELOG.md`, renommer « Non publié » avec le numéro et la date (`## [X.Y.Z] - AAAA-MM-JJ`), adapter les liens du bas, puis remettre une section « Non publié » vide au-dessus.
-2. Poser le tag `vX.Y.Z` : il construit l'APK signé et crée un brouillon de version, avec le texte du journal comme annonce.
+1. In `CHANGELOG.md`, rename "Non publié" with the number and date (`## [X.Y.Z] - YYYY-MM-DD`), update the links at the bottom, then add an empty "Non publié" section above.
+2. Push the `vX.Y.Z` tag: it builds the signed APK and drafts a release with the changelog text.
 
-Les secrets à définir dans le dépôt : `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+Secrets to define in the repository: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.

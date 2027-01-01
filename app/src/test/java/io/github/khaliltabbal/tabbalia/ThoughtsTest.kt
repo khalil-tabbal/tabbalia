@@ -40,7 +40,7 @@ class ThoughtsTest {
     fun close() = store.close()
 
     @Test
-    fun `aucune pensee ne revient avant que toutes soient passees`() {
+    fun `no thought comes back before all have been shown`() {
         thoughts.add("  Ta petite-fille\n t’embrasse. ")
         val round = List(61) { thoughts.of(first.plusHours(it.toLong())) }
         assertEquals(61, round.toSet().size)
@@ -49,13 +49,13 @@ class ThoughtsTest {
     }
 
     @Test
-    fun `la pensee reste la meme pour une prise`() {
+    fun `a dose keeps the same thought`() {
         assertEquals(thoughts.of(first), thoughts.of(first))
         assertEquals(thoughts.of(first), Thoughts(context, store).of(first))
     }
 
     @Test
-    fun `une phrase s'ajoute et se retire`() {
+    fun `a sentence can be added and removed`() {
         var own by mutableStateOf(emptyList<String>())
         compose.setContent {
             TabbaliaTheme { ThoughtsScreen(own, onAdd = { own = own + it }, onRemove = { own = own - it }, onBack = {}) }
@@ -64,7 +64,7 @@ class ThoughtsTest {
         compose.onNode(hasSetTextAction()).performTextInput("Bonne journée !")
         compose.onNodeWithText("Ajouter cette phrase").performClick()
         assertEquals(listOf("Bonne journée !"), own)
-        compose.capture("pensees")
+        compose.capture("thoughts")
         compose.onNodeWithContentDescription("Retirer\u00A0: Bonne journée !").performClick()
         assertTrue(own.isEmpty())
     }

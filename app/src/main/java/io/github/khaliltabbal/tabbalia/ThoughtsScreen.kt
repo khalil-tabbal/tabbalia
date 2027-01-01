@@ -25,7 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Pensées ajoutées par la personne ou ses proches, en plus de celles de l'application. */
+/** Thoughts added by the person or their relatives, on top of the built-in ones. */
 @Composable
 fun ThoughtsScreen(own: List<String>, onAdd: (String) -> Unit, onRemove: (String) -> Unit, onBack: () -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }

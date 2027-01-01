@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android ne garde qu'un disque de 192 sur 288 : le logo tient dedans. -->
+<!-- Android only keeps a 192 out of 288 disc: the logo fits inside. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="192dp" android:height="192dp"
     android:viewportWidth="288" android:viewportHeight="288">

@@ -42,7 +42,7 @@ class SettingsScreenTest {
     private fun tap(description: String) = compose.onNodeWithContentDescription(description).performScrollTo().performClick()
 
     @Test
-    fun `chaque jour se regle separement`() {
+    fun `each day is set separately`() {
         show()
         compose.onNodeWithText("Horaires du jeudi").assertIsDisplayed()
         tap("vendredi")
@@ -51,11 +51,11 @@ class SettingsScreenTest {
         assertEquals(Slot(LocalTime.of(7, 15)), schedule.slots.getValue(FRIDAY).first())
         assertEquals(Slot(LocalTime.of(22, 0), enabled = false), schedule.slots.getValue(FRIDAY).last())
         assertEquals(WeeklySchedule.DEFAULT.slots[THURSDAY], schedule.slots[THURSDAY])
-        compose.capture("reglages")
+        compose.capture("settings")
     }
 
     @Test
-    fun `les horaires du jour se copient sur toute la semaine`() {
+    fun `the times of one day are copied to the whole week`() {
         show()
         tap("7h, 15 minutes plus tôt")
         compose.onNodeWithText("Copier sur tous les jours").performScrollTo().performClick()
@@ -64,21 +64,21 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun `tout reste atteignable avec la plus grande taille de texte`() {
+    fun `everything stays reachable at the largest text size`() {
         show(fontScale = 2f)
-        compose.capture("reglages-grand-texte")
+        compose.capture("settings-large-text")
         tap("22h, 15 minutes plus tôt")
         compose.onNodeWithText("Copier sur tous les jours").performScrollTo().assertIsDisplayed()
     }
 
     @Test
     @Config(qualifiers = "w360dp-h772dp-xxhdpi")
-    fun `un telephone etroit au texte un peu agrandi reste lisible`() {
+    fun `a narrow phone with slightly larger text stays readable`() {
         schedule = schedule.with(THURSDAY, 2, Slot(LocalTime.of(12, 45)))
         show(fontScale = 1.1f)
-        compose.capture("etroit-reglages")
+        compose.capture("narrow-settings")
         compose.onNodeWithText("12h45").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Version 1.2.3").performScrollTo().assertIsDisplayed()
-        compose.capture("etroit-reglages-bas")
+        compose.capture("narrow-settings-bottom")
     }
 }

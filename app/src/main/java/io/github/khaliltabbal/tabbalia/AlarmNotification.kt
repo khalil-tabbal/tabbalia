@@ -9,8 +9,9 @@ import android.content.Intent
 import android.graphics.drawable.Icon
 import java.time.LocalDateTime
 
-/** Notification du rappel. Écran verrouillé, elle ouvre l'alarme en grand. */
+/** Reminder notification. On a locked phone, it opens the full-screen alarm. */
 object AlarmNotification {
+    /** Saved by Android with the user's settings: do not rename. */
     const val CHANNEL = "rappels"
     const val ID = 1
 
@@ -20,7 +21,7 @@ object AlarmNotification {
             context.getString(R.string.channel_reminders),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            // AlarmService joue la musique et fait vibrer : pas de second son.
+            // AlarmService plays the music and vibrates: no second sound.
             setSound(null, null)
             enableVibration(false)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC

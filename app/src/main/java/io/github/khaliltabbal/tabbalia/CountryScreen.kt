@@ -38,12 +38,12 @@ import java.time.ZonedDateTime
 private const val ALL = "*"
 
 /**
- * Le pays dont les rappels suivent l'heure. [chosen] est null au premier lancement : rien n'est
- * choisi d'avance, et il n'y a pas de retour possible sans réponse.
+ * The country whose time the reminders follow. [chosen] is null on first launch: nothing is
+ * preselected, and there is no way back without an answer.
  */
 @Composable
 fun CountryScreen(now: ZonedDateTime, chosen: Place?, phone: Place, onPick: (Place) -> Unit, onBack: () -> Unit) {
-    // Vide : raccourcis ; « * » : tous les pays ; sinon, le code d'un pays qui a plusieurs heures.
+    // Empty: shortcuts; "*": every country; otherwise, the code of a country with several time zones.
     var list by rememberSaveable { mutableStateOf("") }
     val shortcuts = remember(phone, chosen) {
         listOfNotNull(chosen, phone, Place.MOROCCO_PLACE, Place.FRANCE).filter { it.country != null }.distinctBy { it.country }
@@ -52,7 +52,7 @@ fun CountryScreen(now: ZonedDateTime, chosen: Place?, phone: Place, onPick: (Pla
     Surface(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.safeDrawingPadding(),
-            // Chaque liste s'ouvre sur son début.
+            // Each list opens at its top.
             state = remember(list) { LazyListState() },
             contentPadding = PaddingValues(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

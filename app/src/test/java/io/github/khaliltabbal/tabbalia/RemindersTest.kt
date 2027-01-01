@@ -19,7 +19,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
 
-/** Une semaine après l'installation, à l'heure du Maroc. */
+/** One week after the installation, on Moroccan time. */
 @RunWith(RobolectricTestRunner::class)
 class RemindersTest {
     private val context: Application = RuntimeEnvironment.getApplication()
@@ -31,7 +31,7 @@ class RemindersTest {
     @Before
     fun setUp() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
-        // Les oublis de la première semaine ne concernent pas ces essais.
+        // Doses missed during the first week do not matter in these tests.
         reminders.onAlarm()
     }
 
@@ -41,7 +41,7 @@ class RemindersTest {
     private fun today(hour: Int, minute: Int = 0) = now.withHour(hour).withMinute(minute).toInstant()
 
     @Test
-    fun `un seul reveil exact est programme`() {
+    fun `a single exact alarm is scheduled`() {
         assertEquals(today(13), nextAlarm())
         reminders.schedule()
         assertEquals(today(13), nextAlarm())
@@ -50,7 +50,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `sans reponse l'alarme revient dix minutes apres puis la prise est oubliee`() {
+    fun `without an answer the alarm returns after ten minutes and the dose ends up missed`() {
         now = now.withHour(13)
         assertEquals(lunch, reminders.onAlarm())
         assertEquals(today(13, 10), nextAlarm())
@@ -66,7 +66,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `confirmer passe au rappel suivant`() {
+    fun `confirming moves on to the next reminder`() {
         now = now.withHour(13)
         reminders.onAlarm()
         reminders.take(lunch)
@@ -74,7 +74,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `rappeler dans dix minutes compte depuis l'appui`() {
+    fun `snoozing for ten minutes counts from the tap`() {
         now = now.withHour(13)
         reminders.onAlarm()
         now = now.withMinute(4)
@@ -83,7 +83,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `annuler laisse dix minutes avant de sonner`() {
+    fun `undoing leaves ten minutes before ringing`() {
         now = now.withHour(13)
         reminders.onAlarm()
         reminders.take(lunch)
@@ -93,7 +93,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `une alarme manquee telephone eteint sonne au rallumage`() {
+    fun `an alarm missed while the phone was off rings at startup`() {
         now = now.withHour(13).withMinute(20)
         reminders.schedule()
         assertEquals(now.toInstant().plusSeconds(1), nextAlarm())
@@ -101,7 +101,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `le telephone qui redemarre reprogramme le rappel`() {
+    fun `a rebooting phone reschedules the reminder`() {
         val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
         alarms.scheduledAlarms.clear()
         ReminderReceiver().onReceive(context, Intent(Intent.ACTION_LOCKED_BOOT_COMPLETED))
@@ -114,13 +114,13 @@ class RemindersTest {
     }
 
     @Test
-    fun `changer un horaire deplace aussitot le prochain rappel`() {
+    fun `changing a time moves the next reminder at once`() {
         move(2, 15)
         assertEquals(today(15), nextAlarm())
     }
 
     @Test
-    fun `un horaire deplace dans le passe n'est pas un oubli`() {
+    fun `a time moved into the past is not a missed dose`() {
         move(3, 9)
         val nine = reminders.home().today.single { it.at.hour == 9 }
         assertEquals(DoseStatus.UNKNOWN, nine.status)
@@ -129,7 +129,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `une prise confirmee reste visible quand son horaire change`() {
+    fun `a confirmed dose stays visible when its time changes`() {
         now = now.withHour(13)
         reminders.onAlarm()
         reminders.take(lunch)
@@ -139,7 +139,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `changer un autre horaire n'arrete pas l'alarme en cours`() {
+    fun `changing another time does not stop the current alarm`() {
         now = now.withHour(13)
         reminders.onAlarm()
         now = now.withMinute(3)
@@ -148,7 +148,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `arreter l'horaire en cours arrete son alarme`() {
+    fun `turning off the current time stops its alarm`() {
         now = now.withHour(13)
         reminders.onAlarm()
         val slot = Slot(LocalTime.of(13, 0), enabled = false)
@@ -157,7 +157,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `l'historique garde les prises de plus d'un mois malgre un changement d'horaires`() {
+    fun `the history keeps doses over a month old after a schedule change`() {
         reminders.take(lunch)
         now = now.plusDays(60)
         reminders.saveSchedule(WeeklySchedule.DEFAULT)
@@ -171,7 +171,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `les rappels suivent le pays choisi et pas le telephone`() {
+    fun `reminders follow the chosen country and not the phone`() {
         now = now.minusHours(2)
         reminders.choosePlace(Place.FRANCE)
         flyTo("America/New_York")
@@ -180,7 +180,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `un voyage pose la question une seule fois par pays`() {
+    fun `a trip asks the question once per country`() {
         reminders.choosePlace(Place.FRANCE)
         flyTo("Europe/Paris")
         assertEquals(false, reminders.onPhoneZoneChanged())
@@ -197,10 +197,10 @@ class RemindersTest {
     }
 
     @Test
-    fun `une heure sautee en voyageant sonne a l'arrivee`() {
+    fun `a time skipped while travelling rings on arrival`() {
         reminders.choosePlace(Place("Europe/London"))
         now = now.withZoneSameInstant(ZoneId.of("Europe/London")).withHour(12).withMinute(30)
-        // Il est 14h30 à Helsinki : 13h n'a jamais existé pour cette personne.
+        // It is 14:30 in Helsinki: 1 pm never existed for this person.
         reminders.choosePlace(Place("Europe/Helsinki"))
         assertEquals(lunch, reminders.onAlarm())
         assertEquals(DoseStatus.DUE, reminders.home().today[2].status)
@@ -210,7 +210,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `une prise deja confirmee ne revient pas apres un voyage vers l'ouest`() {
+    fun `a confirmed dose does not come back after a trip west`() {
         reminders.choosePlace(Place.FRANCE)
         now = now.withZoneSameInstant(ZoneId.of("Europe/Paris")).withHour(13).withMinute(2)
         reminders.take(lunch)
@@ -223,7 +223,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `un telephone a l'ancienne heure du Maroc est signale`() {
+    fun `a phone on the old Moroccan time is reported`() {
         reminders.choosePlace(Place.MOROCCO_PLACE)
         val outdated = ZoneId.of("Africa/Casablanca").rules.getOffset(Instant.parse("2027-01-14T12:00:00Z")).totalSeconds != 0
         flyTo("Africa/Casablanca")
@@ -234,7 +234,7 @@ class RemindersTest {
     private fun lunchAlarm() = reminders.alarmLog().single { it.at == lunch }
 
     @Test
-    fun `le journal garde l'heure de la premiere sonnerie`() {
+    fun `the log keeps the time of the first ring`() {
         now = now.withHour(13)
         reminders.onAlarm()
         reminders.onRinging()
@@ -247,7 +247,7 @@ class RemindersTest {
     }
 
     @Test
-    fun `le journal montre une alarme en retard`() {
+    fun `the log shows a late alarm`() {
         now = now.withHour(13).withMinute(24)
         reminders.onAlarm()
         reminders.onRinging()
@@ -256,21 +256,21 @@ class RemindersTest {
     }
 
     @Test
-    fun `le journal montre une alarme qui n'a pas sonne`() {
+    fun `the log shows an alarm that did not ring`() {
         now = now.withHour(14).withMinute(30)
         reminders.onAlarm()
         assertEquals(AlarmResult.SILENT, lunchAlarm().result)
     }
 
     @Test
-    fun `une prise confirmee avant une alarme en retard est signalee`() {
+    fun `a dose confirmed before a late alarm is reported`() {
         now = now.withHour(13).withMinute(20)
         reminders.take(lunch)
         assertEquals(AlarmResult.SILENT, lunchAlarm().result)
     }
 
     @Test
-    fun `une prise confirmee a l'heure pile n'accuse pas l'alarme`() {
+    fun `a dose confirmed right on time does not blame the alarm`() {
         now = now.withHour(13).withSecond(5)
         reminders.take(lunch)
         assertTrue(reminders.alarmLog().none { it.at == lunch })

@@ -10,7 +10,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.net.toUri
 
-/** Réglage du téléphone qui empêche un rappel de sonner ou de s'afficher, du plus grave au moins grave. */
+/** Phone setting that stops a reminder from ringing or showing, from most to least serious. */
 enum class Problem(val message: Int) {
     NOTIFICATIONS(R.string.problem_notifications),
     EXACT_ALARMS(R.string.problem_exact_alarms),
@@ -38,8 +38,8 @@ enum class Problem(val message: Int) {
         }
     }
 
-    /** Ouvre directement le bon réglage. */
-    @SuppressLint("InlinedApi") // Un problème n'existe que sur les versions qui ont son réglage.
+    /** Opens the right setting directly. */
+    @SuppressLint("InlinedApi") // A problem only exists on versions that have its setting.
     fun fix(context: Context): Intent {
         val app = "package:${context.packageName}".toUri()
         return when (this) {

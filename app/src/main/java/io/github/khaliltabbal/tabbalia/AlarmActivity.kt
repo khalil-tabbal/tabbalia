@@ -8,7 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 
-/** L'alarme en grand, par-dessus l'écran verrouillé. */
+/** The full-screen alarm, shown over the lock screen. */
 class AlarmActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,13 +31,13 @@ class AlarmActivity : ComponentActivity() {
                     onUndo = reminders::undo,
                     onClose = ::finish,
                 )
-                // La prise vient d'être notée oubliée : il n'y a plus rien à demander.
+                // The dose has just been marked as missed: nothing left to ask.
                 if (state.headline is Headline.Waiting) LaunchedEffect(Unit) { finish() }
             }
         }
     }
 
-    @Suppress("DEPRECATION") // Seul moyen avant Android 8.1.
+    @Suppress("DEPRECATION") // Only way before Android 8.1.
     private fun showOverLockScreen() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)

@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -57,7 +58,7 @@ fun HistoryScreen(
     var day by rememberSaveable { mutableStateOf(today) }
     val first = view.first(day)
     val next = view.after(first)
-    // Relu à chaque minute : une prise peut être confirmée depuis l'alarme.
+    // Reread every minute: a dose can be confirmed from the alarm.
     val shown = remember(now, first, next) { days(first, next.minusDays(1)) }
     val open = { picked: LocalDate ->
         day = picked
@@ -76,7 +77,7 @@ fun HistoryScreen(
                     Choice(stringResource(it.label), it == view, 20.sp.atMost(1f), tab) { view = it }
                 }
             }
-            BigText(view.title(first), 26.sp)
+            BigText(view.title(first, LocalResources.current), 26.sp)
             when (view) {
                 HistoryView.DAY -> DayDetail(shown.single())
                 HistoryView.WEEK -> Week(shown, today, open)
@@ -85,7 +86,7 @@ fun HistoryScreen(
             if (view != HistoryView.DAY) Legend()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val size = 20.sp.atMost(1.3f)
-                // Jamais plus loin qu'aujourd'hui, ni avant la première prise notée.
+                // Never beyond today, nor before the first recorded dose.
                 Choice(stringResource(R.string.previous), false, size, Modifier.weight(1f), enabled = first > start) {
                     day = maxOf(start, first.minusDays(1))
                 }
@@ -256,7 +257,7 @@ private fun Legend() {
     }
 }
 
-/** Coche ou croix : l'état se lit aussi sans distinguer le bleu du jaune. */
+/** Tick or cross: the state can be read without telling blue from yellow. */
 @Composable
 private fun Mark(status: DoseStatus) {
     val (background, content) = status.look()
@@ -287,7 +288,7 @@ private fun HistoryDay.sum(today: LocalDate): String = when (outcome(today)) {
     else -> stringResource(R.string.taken_out_of, taken, doses.size)
 }
 
-/** « Mardi 5 janvier, 1 oubli » : ce que lit le lecteur d'écran. */
+/** "Tuesday, January 5, 1 missed": what the screen reader says. */
 @Composable
 private fun HistoryDay.describe(today: LocalDate): String {
     val outcome = when (outcome(today)) {
@@ -300,5 +301,5 @@ private fun HistoryDay.describe(today: LocalDate): String {
     return "${date.asDay()}, ${outcome.lowercase(Locale.FRENCH)}"
 }
 
-/** Remplace, pour le lecteur d'écran, des textes et des signes qui n'ont pas de sens lus un par un. */
+/** Replaces, for the screen reader, texts and signs that make no sense one by one. */
 private fun Modifier.described(text: String) = semantics(mergeDescendants = true) { contentDescription = text }

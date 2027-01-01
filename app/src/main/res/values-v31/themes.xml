@@ -6,7 +6,7 @@
         <item name="android:windowSplashScreenBrandingImage">@drawable/splash_brand</item>
     </style>
 
-    <!-- L'alarme s'ouvre directement sur son jaune, sans logo. -->
+    <!-- The alarm opens straight on its yellow, without a logo. -->
     <style name="Theme.Tabbalia.Alarm" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/tabbalia_yellow</item>
         <item name="android:windowSplashScreenBackground">@color/tabbalia_yellow</item>

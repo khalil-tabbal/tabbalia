@@ -1,6 +1,6 @@
-name: Version
+name: Release
 
-# Un tag v1.2.3 construit l'APK signé et prépare un brouillon de version à relire avant publication.
+# A v1.2.3 tag builds the signed APK and drafts a release to review before publishing.
 on:
   push:
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
@@ -9,32 +9,32 @@ permissions: {}
 
 jobs:
   release:
-    name: APK signé
+    name: Signed APK
     permissions:
-      contents: write # crée le brouillon de version
+      contents: write # creates the draft release
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Lire l'annonce dans le journal des versions
-        run: scripts/notes-version.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+      - name: Read the release notes from the changelog
+        run: scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          # Rien de mis en cache ailleurs ne doit entrer dans l'application signée.
+          # Nothing cached elsewhere may end up in the signed app.
           cache-disabled: true
-      - name: Préparer la clé de signature
+      - name: Prepare the signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          test -n "$KEYSTORE_BASE64" || { echo "::error::Le secret KEYSTORE_BASE64 est absent"; exit 1; }
+          test -n "$KEYSTORE_BASE64" || { echo "::error::The KEYSTORE_BASE64 secret is missing"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-      - name: Tester et construire
+      - name: Test and build
         env:
           TABBALIA_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
           TABBALIA_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -45,7 +45,7 @@ jobs:
           export TABBALIA_VERSION_NAME="${GITHUB_REF_NAME#v}"
           ./gradlew testDebugUnitTest assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "tabbalia-$TABBALIA_VERSION_NAME.apk"
-      - name: Créer le brouillon de version
+      - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" tabbalia-*.apk --draft --title "Tabbalia ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"

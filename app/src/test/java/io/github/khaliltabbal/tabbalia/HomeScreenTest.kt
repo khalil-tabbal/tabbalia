@@ -55,69 +55,69 @@ class HomeScreenTest {
     }
 
     @Test
-    fun `un seul appui confirme et l'annulation revient en arriere`() {
+    fun `one tap confirms and undo goes back`() {
         show()
-        capture("accueil-a-prendre")
+        capture("home-due")
         compose.onNodeWithText("J’ai pris mon médicament").performClick()
         compose.onNodeWithText("C’est noté, pris à\u00A013h02").assertIsDisplayed()
         compose.onNodeWithText("Prochain médicament\u00A0: 16h").assertIsDisplayed()
-        capture("accueil-pris")
+        capture("home-taken")
         compose.onNodeWithText("Annuler, je me suis trompé").performClick()
         compose.onNodeWithText("J’ai pris mon médicament").assertIsDisplayed()
     }
 
     @Test
-    fun `hors des heures de prise il n'y a rien a confirmer`() {
+    fun `outside dose times there is nothing to confirm`() {
         now = now.withHour(15)
         show()
         compose.onNodeWithText("Rien à prendre maintenant").assertIsDisplayed()
         compose.onNodeWithText("J’ai pris mon médicament").assertDoesNotExist()
-        capture("accueil-attente")
+        capture("home-waiting")
     }
 
     @Test
-    fun `tout reste atteignable avec la plus grande taille de texte`() {
+    fun `everything stays reachable at the largest text size`() {
         show(fontScale = 2f)
-        capture("accueil-grand-texte")
+        capture("home-large-text")
         compose.onNodeWithText("J’ai pris mon médicament").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("22h").performScrollTo().assertIsDisplayed()
-        capture("accueil-grand-texte-bas")
+        capture("home-large-text-bottom")
     }
 
     @Test
     @Config(qualifiers = "w360dp-h772dp-xxhdpi")
-    fun `un telephone etroit au texte un peu agrandi reste lisible`() {
+    fun `a narrow phone with slightly larger text stays readable`() {
         show(fontScale = 1.1f)
         compose.onNodeWithText("Historique").performScrollTo()
-        capture("etroit-accueil")
+        capture("narrow-home")
         compose.onNodeWithText("Réglages").performScrollTo().assertIsDisplayed()
     }
 
     @Test
-    fun `un reglage qui bloque les rappels est signale et se corrige`() {
+    fun `a setting that blocks reminders is reported and can be fixed`() {
         problem = Problem.NOTIFICATIONS
         show()
         compose.onNodeWithText("Les rappels ne peuvent pas s’afficher. Autorisez les notifications.").assertIsDisplayed()
-        capture("accueil-reglage-manquant")
+        capture("home-missing-setting")
         compose.onNodeWithText("Corriger").performClick()
         compose.onNodeWithText("Corriger").assertDoesNotExist()
     }
 
     @Test
-    fun `un voyage se regle en un appui`() {
+    fun `one tap settles a trip`() {
         clockAlert = ClockAlert.Travel(Place.MOROCCO_PLACE, LocalTime.of(12, 2))
         show()
-        capture("accueil-voyage")
+        capture("home-travel")
         compose.onNodeWithText("Garder\u00A0: France").assertIsDisplayed()
         compose.onNodeWithText("Changer pour\u00A0: Maroc").performClick()
         compose.onNodeWithText("Garder\u00A0: France").assertDoesNotExist()
     }
 
     @Test
-    fun `une heure de telephone fausse est signalee`() {
+    fun `a wrong phone time is reported`() {
         clockAlert = ClockAlert.WrongHour(LocalTime.of(14, 2))
         show()
-        capture("accueil-heure-fausse")
+        capture("home-wrong-time")
         compose.onNodeWithText("Votre téléphone affiche 14h02, mais il est 13h02 (France). Les rappels sonnent à la bonne heure.")
             .assertIsDisplayed()
     }
