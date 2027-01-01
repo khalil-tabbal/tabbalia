@@ -39,10 +39,16 @@ Toujours dans l'environnement `release`, ajoutez quatre secrets avec **Add envir
 
 | Nom | Valeur |
 | --- | --- |
-| `KEYSTORE_BASE64` | le texte affiché par `base64 -w0 tabbalia.keystore` |
+| `KEYSTORE_BASE64` | envoyé par la commande ci-dessous |
 | `KEYSTORE_PASSWORD` | le mot de passe |
 | `KEY_ALIAS` | `tabbalia` |
 | `KEY_PASSWORD` | le même mot de passe |
+
+Envoyez la clé avec [`gh`](https://cli.github.com/), depuis le dossier où elle se trouve. Copier le texte à la main peut ajouter un caractère, comme le « % » que zsh affiche à la fin :
+
+```bash
+base64 -w0 tabbalia.keystore | gh secret set KEYSTORE_BASE64 --env release --repo khalil-tabbal/tabbalia
+```
 
 Ne les ajoutez pas dans les secrets du dépôt : toute la CI pourrait alors les lire.
 
