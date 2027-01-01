@@ -29,7 +29,8 @@ The APK is then in `app/build/outputs/apk/debug/`.
 5. Commits and pull request titles are in English and follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). CI checks their format with commitlint.
 6. In `.github/workflows`, every action is pinned to a commit, with its version in a comment. CI looks for vulnerabilities there with [zizmor](https://docs.zizmor.sh/); to run it yourself: `uvx zizmor .github`.
 7. [detekt](https://detekt.dev/) looks for mistakes in the Kotlin code. Exceptions go in `detekt.yml`, with their reason.
-8. CI (detekt, lint, tests, APK build) must be green before merging.
+8. `./gradlew koverHtmlReportDebug` shows the code that no test runs, in `app/build/reports/kover/`. CI keeps the same report. The alarm service and screen are checked by the alarm trial instead.
+9. CI (detekt, lint, tests, APK build) must be green before merging.
 
 Commit examples:
 

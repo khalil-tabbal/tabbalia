@@ -29,7 +29,8 @@ L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
 5. Les commits et le titre de la pull request sont en anglais et suivent [Conventional Commits 1.0.0](https://www.conventionalcommits.org/fr/v1.0.0/). La CI vérifie leur format avec commitlint.
 6. Dans `.github/workflows`, chaque action est figée sur un commit, avec sa version en commentaire. La CI y cherche les failles avec [zizmor](https://docs.zizmor.sh/) ; pour le lancer soi-même : `uvx zizmor .github`.
 7. [detekt](https://detekt.dev/) cherche les erreurs dans le code Kotlin. Les exceptions vont dans `detekt.yml`, avec leur raison.
-8. La CI (detekt, lint, tests, construction de l'APK) doit être verte avant de fusionner.
+8. `./gradlew koverHtmlReportDebug` montre le code qu'aucun test n'exécute, dans `app/build/reports/kover/`. La CI garde le même rapport. Le service et l'écran de l'alarme sont vérifiés par l'essai d'alarme.
+9. La CI (detekt, lint, tests, construction de l'APK) doit être verte avant de fusionner.
 
 Exemples de commits :
 
