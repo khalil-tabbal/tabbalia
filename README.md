@@ -11,7 +11,7 @@ An Android medicine reminder designed for older people: big buttons, one tap to 
 You need JDK 21 and the Android SDK (API 37.2).
 
 ```bash
-./gradlew lintDebug testDebugUnitTest assembleDebug
+./gradlew detekt lintDebug testDebugUnitTest assembleDebug
 ```
 
 The APK is then in `app/build/outputs/apk/debug/`.
@@ -28,7 +28,8 @@ The APK is then in `app/build/outputs/apk/debug/`.
 4. A visible change adds a line to [CHANGELOG.md](CHANGELOG.md), which is in French, under "Non publié" (Ajouté, Modifié, Obsolète, Supprimé, Corrigé or Sécurité). A breaking change starts with "**Incompatible :**".
 5. Commits and pull request titles are in English and follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). CI checks their format with commitlint.
 6. In `.github/workflows`, every action is pinned to a commit, with its version in a comment. CI looks for vulnerabilities there with [zizmor](https://docs.zizmor.sh/); to run it yourself: `uvx zizmor .github`.
-7. CI (lint, tests, APK build) must be green before merging.
+7. [detekt](https://detekt.dev/) looks for mistakes in the Kotlin code. Exceptions go in `detekt.yml`, with their reason.
+8. CI (detekt, lint, tests, APK build) must be green before merging.
 
 Commit examples:
 

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.detekt)
 }
 
 // Signing key provided by CI when releasing. Never in the repository.
@@ -44,6 +45,11 @@ android {
         // Dependency updates are tracked separately: they must not break CI.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
     }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("detekt.yml"))
 }
 
 /** Draws "Version x.y.z" for the splash screen, where Android only accepts images. */

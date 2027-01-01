@@ -35,95 +35,92 @@ class MainActivity : ComponentActivity() {
             // Android only asks once or twice; after that, the home screen leads to the setting.
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        setContent {
-            TabbaliaTheme {
-                var page by rememberSaveable { mutableStateOf(Page.HOME) }
-                BackHandler(page != Page.HOME) { page = if (page == Page.HISTORY || page == Page.SETTINGS) Page.HOME else Page.SETTINGS }
-                val state = rememberHomeState(reminders)
-                if (state.chosen == null || page == Page.COUNTRY) {
-                    CountryScreen(
-                        state.now,
-                        state.chosen,
-                        phone = reminders.phonePlace(),
-                        onPick = {
-                            choosePlace(it)
-                            if (page == Page.COUNTRY) page = Page.SETTINGS
-                        },
-                        onBack = { page = Page.SETTINGS },
-                    )
-                    return@TabbaliaTheme
-                }
-                if (page == Page.SETTINGS) {
-                    var schedule by remember { mutableStateOf(reminders.weeklySchedule()) }
-                    SettingsScreen(
-                        schedule,
-                        today = remember { state.now.dayOfWeek },
-                        country = state.country,
-                        version = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
-                        onChange = {
-                            schedule = it
-                            reminders.saveSchedule(it)
-                            AlarmService.stopIfDone(this)
-                        },
-                        onCountry = { page = Page.COUNTRY },
-                        onThoughts = { page = Page.THOUGHTS },
-                        onMusic = { page = Page.MUSIC },
-                        onAlarmLog = { page = Page.ALARM_LOG },
-                        onBack = { page = Page.HOME },
-                    )
-                    return@TabbaliaTheme
-                }
-                if (page == Page.ALARM_LOG) {
-                    AlarmLogScreen(remember(state) { reminders.alarmLog() }, onBack = { page = Page.SETTINGS })
-                    return@TabbaliaTheme
-                }
-                if (page == Page.MUSIC) {
-                    MusicPage(reminders.music, onBack = { page = Page.SETTINGS })
-                    return@TabbaliaTheme
-                }
-                if (page == Page.THOUGHTS) {
-                    var own by remember { mutableStateOf(reminders.thoughts.own()) }
-                    ThoughtsScreen(
-                        own,
-                        onAdd = {
-                            reminders.thoughts.add(it)
-                            own = reminders.thoughts.own()
-                        },
-                        onRemove = {
-                            reminders.thoughts.remove(it)
-                            own = reminders.thoughts.own()
-                        },
-                        onBack = { page = Page.SETTINGS },
-                    )
-                    return@TabbaliaTheme
-                }
-                if (page == Page.HISTORY) {
-                    HistoryScreen(
-                        state.now,
-                        start = remember(state) { reminders.historyStart() },
-                        days = reminders::history,
-                        onBack = { page = Page.HOME },
-                    )
-                    return@TabbaliaTheme
-                }
-                HomeScreen(
-                    state,
-                    problem = remember(state) { Problem.first(this) },
-                    onFix = { startActivity(it.fix(this)) },
-                    onMove = ::choosePlace,
-                    onStay = {
-                        reminders.stayHere()
-                        TravelNotification.cancel(this)
+        setContent { TabbaliaTheme { CurrentPage() } }
+    }
+
+    @Composable
+    private fun CurrentPage() {
+        var page by rememberSaveable { mutableStateOf(Page.HOME) }
+        BackHandler(page != Page.HOME) { page = if (page == Page.HISTORY || page == Page.SETTINGS) Page.HOME else Page.SETTINGS }
+        val state = rememberHomeState(reminders)
+        when {
+            state.chosen == null || page == Page.COUNTRY -> {
+                CountryScreen(
+                    state.now,
+                    state.chosen,
+                    phone = reminders.phonePlace(),
+                    onPick = {
+                        choosePlace(it)
+                        if (page == Page.COUNTRY) page = Page.SETTINGS
                     },
-                    onTake = {
-                        reminders.take(it)
-                        AlarmService.stop(this)
-                    },
-                    onUndo = reminders::undo,
-                    onHistory = { page = Page.HISTORY },
-                    onSettings = { page = Page.SETTINGS },
+                    onBack = { page = Page.SETTINGS },
                 )
             }
+            page == Page.SETTINGS -> {
+                var schedule by remember { mutableStateOf(reminders.weeklySchedule()) }
+                SettingsScreen(
+                    schedule,
+                    today = remember { state.now.dayOfWeek },
+                    country = state.country,
+                    version = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
+                    onChange = {
+                        schedule = it
+                        reminders.saveSchedule(it)
+                        AlarmService.stopIfDone(this)
+                    },
+                    onCountry = { page = Page.COUNTRY },
+                    onThoughts = { page = Page.THOUGHTS },
+                    onMusic = { page = Page.MUSIC },
+                    onAlarmLog = { page = Page.ALARM_LOG },
+                    onBack = { page = Page.HOME },
+                )
+            }
+            page == Page.ALARM_LOG -> {
+                AlarmLogScreen(remember(state) { reminders.alarmLog() }, onBack = { page = Page.SETTINGS })
+            }
+            page == Page.MUSIC -> {
+                MusicPage(reminders.music, onBack = { page = Page.SETTINGS })
+            }
+            page == Page.THOUGHTS -> {
+                var own by remember { mutableStateOf(reminders.thoughts.own()) }
+                ThoughtsScreen(
+                    own,
+                    onAdd = {
+                        reminders.thoughts.add(it)
+                        own = reminders.thoughts.own()
+                    },
+                    onRemove = {
+                        reminders.thoughts.remove(it)
+                        own = reminders.thoughts.own()
+                    },
+                    onBack = { page = Page.SETTINGS },
+                )
+            }
+            page == Page.HISTORY -> {
+                HistoryScreen(
+                    state.now,
+                    start = remember(state) { reminders.historyStart() },
+                    days = reminders::history,
+                    onBack = { page = Page.HOME },
+                )
+            }
+            else -> HomeScreen(
+                state,
+                problem = remember(state) { Problem.first(this) },
+                onFix = { startActivity(it.fix(this)) },
+                onMove = ::choosePlace,
+                onStay = {
+                    reminders.stayHere()
+                    TravelNotification.cancel(this)
+                },
+                onTake = {
+                    reminders.take(it)
+                    AlarmService.stop(this)
+                },
+                onUndo = reminders::undo,
+                onHistory = { page = Page.HISTORY },
+                onSettings = { page = Page.SETTINGS },
+            )
         }
     }
 
