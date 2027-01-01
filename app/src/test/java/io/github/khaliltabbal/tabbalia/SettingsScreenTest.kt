@@ -6,12 +6,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
+import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.THURSDAY
@@ -38,6 +40,10 @@ class SettingsScreenTest {
             TabbaliaTheme { SettingsScreen(schedule, THURSDAY, "Maroc", "1.2.3", onChange = { schedule = it }, onCountry = {}, onThoughts = {}, onMusic = {}, onAlarmLog = {}, onBack = {}) }
         }
     }
+
+    private fun tapText(text: String) = compose.onNodeWithText(text).performScrollTo().performClick()
+
+    private fun times(day: DayOfWeek) = schedule.slots.getValue(day).map { it.time.asHour() }
 
     private fun tap(description: String) = compose.onNodeWithContentDescription(description).performScrollTo().performClick()
 
@@ -80,5 +86,106 @@ class SettingsScreenTest {
         compose.onNodeWithText("12h45").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Version 1.2.3").performScrollTo().assertIsDisplayed()
         compose.capture("narrow-settings-bottom")
+    }
+
+    @Test
+    fun `a time is added to the day on screen only`() {
+        show()
+        tapText("Ajouter une prise")
+        tap("Une heure plus tard")
+        tap("15 minutes plus tard")
+        compose.capture("settings-add")
+        tapText("Ajouter à 9h15")
+        assertEquals(listOf("7h", "9h15", "10h", "13h", "16h", "19h", "22h"), times(THURSDAY))
+        assertEquals(WeeklySchedule.DEFAULT.slots[FRIDAY], schedule.slots[FRIDAY])
+        compose.onNodeWithText("Ajouter une prise").assertExists()
+    }
+
+    @Test
+    fun `the same time cannot be added twice`() {
+        show()
+        tapText("Ajouter une prise")
+        tap("Une heure plus tôt")
+        compose.onNodeWithText("Il y a déjà une prise à 7h").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Ajouter à 7h").assertIsNotEnabled()
+        tapText("Annuler")
+        assertEquals(WeeklySchedule.DEFAULT, schedule)
+    }
+
+    @Test
+    fun `the new time goes around the clock`() {
+        show()
+        tapText("Ajouter une prise")
+        repeat(9) { tap("Une heure plus tôt") }
+        tap("15 minutes plus tôt")
+        tapText("Ajouter à 22h45")
+        assertEquals("22h45", times(THURSDAY).last())
+    }
+
+    @Test
+    fun `removing a time asks for confirmation`() {
+        show()
+        tap("Supprimer la prise de 13h")
+        assertEquals(WeeklySchedule.DEFAULT, schedule)
+        compose.onNodeWithText("Supprimer la prise de 13h\u00A0?").performScrollTo().assertIsDisplayed()
+        compose.capture("settings-remove")
+        tapText("Non, garder")
+        assertEquals(WeeklySchedule.DEFAULT, schedule)
+        tap("Supprimer la prise de 13h")
+        tapText("Oui, supprimer")
+        assertEquals(listOf("7h", "10h", "16h", "19h", "22h"), times(THURSDAY))
+        assertEquals(WeeklySchedule.DEFAULT.slots[FRIDAY], schedule.slots[FRIDAY])
+    }
+
+    @Test
+    fun `changing day forgets the pending removal`() {
+        show()
+        tap("Supprimer la prise de 13h")
+        tap("vendredi")
+        compose.onNodeWithText("Oui, supprimer").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a day can lose all its times`() {
+        schedule = WeeklySchedule(schedule.slots + (THURSDAY to emptyList()))
+        show()
+        compose.onNodeWithText("Aucune prise ce jour-là").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `the default times come back after confirmation`() {
+        val changed = schedule.remove(THURSDAY, 0).add(FRIDAY, LocalTime.of(8, 0))
+        schedule = changed
+        show()
+        tapText("Rétablir les horaires par défaut")
+        assertEquals(changed, schedule)
+        compose.capture("settings-reset")
+        tapText("Non, garder")
+        assertEquals(changed, schedule)
+        tapText("Rétablir les horaires par défaut")
+        tapText("Oui, rétablir")
+        assertEquals(WeeklySchedule.DEFAULT, schedule)
+        compose.onNodeWithText("Horaires par défaut rétablis").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h1800dp-xxhdpi")
+    fun `adding and removing stay readable on a narrow phone with larger text`() {
+        show(fontScale = 1.3f)
+        tap("Supprimer la prise de 10h")
+        tapText("Ajouter une prise")
+        compose.capture("narrow-settings-edit")
+        compose.onNodeWithText("Ajouter à 8h").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun `what opens under the finger is shown whole`() {
+        show()
+        tapText("Rétablir les horaires par défaut")
+        compose.onNodeWithText("Oui, rétablir").assertIsDisplayed()
+        tapText("Ajouter une prise")
+        compose.onNodeWithText("Nouvelle prise").assertIsDisplayed()
+        compose.onNodeWithText("Annuler").assertIsDisplayed()
+        compose.capture("settings-add-form")
     }
 }

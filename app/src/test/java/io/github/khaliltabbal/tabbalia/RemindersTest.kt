@@ -157,6 +157,42 @@ class RemindersTest {
     }
 
     @Test
+    fun `removing the current time stops its alarm`() {
+        now = now.withHour(13)
+        reminders.onAlarm()
+        reminders.saveSchedule(reminders.weeklySchedule().remove(now.dayOfWeek, 2))
+        assertEquals(today(16), nextAlarm())
+        assertNull(reminders.home().today.find { it.at == lunch })
+    }
+
+    @Test
+    fun `a confirmed dose stays visible when its time is removed`() {
+        now = now.withHour(13)
+        reminders.take(lunch)
+        reminders.saveSchedule(reminders.weeklySchedule().remove(now.dayOfWeek, 2))
+        assertEquals(DoseStatus.TAKEN, reminders.home().today.single { it.at == lunch }.status)
+    }
+
+    @Test
+    fun `an added time moves the next reminder at once`() {
+        reminders.saveSchedule(reminders.weeklySchedule().add(now.dayOfWeek, LocalTime.of(12, 30)))
+        assertEquals(today(12, 30), nextAlarm())
+    }
+
+    @Test
+    fun `a time added in the past is not a missed dose`() {
+        reminders.saveSchedule(reminders.weeklySchedule().add(now.dayOfWeek, LocalTime.of(8, 0)))
+        assertEquals(today(13), nextAlarm())
+        assertEquals(DoseStatus.UNKNOWN, reminders.home().today.single { it.at == lunch.withHour(8) }.status)
+    }
+
+    @Test
+    fun `removing every time cancels the alarm`() {
+        reminders.saveSchedule(WeeklySchedule(emptyMap()))
+        assertTrue(shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.isEmpty())
+    }
+
+    @Test
     fun `the history keeps doses over a month old after a schedule change`() {
         reminders.take(lunch)
         now = now.plusDays(60)

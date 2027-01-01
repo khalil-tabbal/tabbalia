@@ -3,6 +3,7 @@ package io.github.khaliltabbal.tabbalia
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,8 +21,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,8 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +48,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.DayOfWeek
+import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -59,7 +68,12 @@ fun SettingsScreen(
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
     var copied by rememberSaveable { mutableStateOf(false) }
-    val cramped = isCramped()
+    var removing by rememberSaveable { mutableStateOf<Int?>(null) }
+    val change = { changed: WeeklySchedule ->
+        copied = false
+        removing = null
+        onChange(changed)
+    }
 
     Surface(Modifier.fillMaxSize()) {
         Column(
@@ -76,16 +90,27 @@ fun SettingsScreen(
             DayPicker(day, perRow = if (isCramped(300)) 3 else 7) {
                 day = it
                 copied = false
+                removing = null
             }
-            schedule.slots[day].orEmpty().forEachIndexed { index, slot ->
-                SlotRow(slot, cramped) {
-                    copied = false
-                    onChange(schedule.with(day, index, it))
+            val slots = schedule.slots[day].orEmpty()
+            if (slots.isEmpty()) Text(stringResource(R.string.no_slot), fontSize = 20.sp, lineHeight = 26.sp)
+            slots.forEachIndexed { index, slot ->
+                if (index == removing) {
+                    Confirmation(
+                        stringResource(R.string.slot_remove_question, slot.time.asHour()),
+                        R.string.slot_remove_yes,
+                        onYes = { change(schedule.remove(day, index)) },
+                        onNo = { removing = null },
+                    )
+                } else {
+                    SlotRow(slot, onChange = { change(schedule.with(day, index, it)) }, onRemove = { removing = index })
                 }
             }
+            // A new day starts with the form closed.
+            key(day) { NewSlot(taken = slots.map { it.time }) { change(schedule.add(day, it)) } }
             Button(
                 onClick = {
-                    onChange(schedule.copyToAllDays(day))
+                    change(schedule.copyToAllDays(day))
                     copied = true
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
@@ -103,6 +128,7 @@ fun SettingsScreen(
             SecondaryButton(R.string.music, Palette.Blue, onClick = onMusic)
             SecondaryButton(R.string.thoughts, Palette.Blue, onClick = onThoughts)
             SecondaryButton(R.string.alarm_log, Palette.Blue, onClick = onAlarmLog)
+            ResetSchedule(isDefault = schedule == WeeklySchedule.DEFAULT) { change(WeeklySchedule.DEFAULT) }
             Text(
                 stringResource(R.string.version, version),
                 Modifier.fillMaxWidth(),
@@ -137,26 +163,138 @@ private fun DayPicker(selected: DayOfWeek, perRow: Int, onPick: (DayOfWeek) -> U
 }
 
 @Composable
-private fun SlotRow(slot: Slot, cramped: Boolean, onChange: (Slot) -> Unit) {
+private fun SlotRow(slot: Slot, onChange: (Slot) -> Unit, onRemove: () -> Unit) {
     val time = slot.time.asHour()
-    Surface(shape = RoundedCornerShape(14.dp), color = Palette.Mist, contentColor = Palette.Ink) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Step("−", stringResource(R.string.slot_earlier, time)) { onChange(slot.shift(-1)) }
-                Text(
-                    time,
-                    Modifier.weight(1f),
-                    fontSize = 28.sp,
-                    lineHeight = 34.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    textAlign = TextAlign.Center,
-                    textDecoration = if (slot.enabled) null else TextDecoration.LineThrough,
+    val removal = stringResource(R.string.slot_remove_this, time)
+    Panel {
+        TimeStepper(
+            time,
+            earlier = stringResource(R.string.slot_earlier, time),
+            later = stringResource(R.string.slot_later, time),
+            struck = !slot.enabled,
+        ) { onChange(slot.shift(it)) }
+        SideBySide(
+            { SlotToggle(slot, it, onChange) },
+            {
+                Choice(
+                    stringResource(R.string.slot_remove),
+                    selected = false,
+                    18.sp,
+                    it.semantics { contentDescription = removal },
+                    onClick = onRemove,
                 )
-                Step("+", stringResource(R.string.slot_later, time)) { onChange(slot.shift(1)) }
-                if (!cramped) SlotToggle(slot, Modifier.weight(1.1f), onChange)
-            }
-            if (cramped) SlotToggle(slot, Modifier.fillMaxWidth(), onChange)
+            },
+        )
+    }
+}
+
+/** Opens in place, so the other times of the day stay in view. */
+@Composable
+private fun NewSlot(taken: List<LocalTime>, onAdd: (LocalTime) -> Unit) {
+    var time by rememberSaveable { mutableStateOf<LocalTime?>(null) }
+    val chosen = time
+    if (chosen == null) {
+        SecondaryButton(R.string.slot_add, Palette.Blue) { time = LocalTime.of(8, 0) }
+        return
+    }
+    OpenedPanel {
+        Text(stringResource(R.string.slot_new), fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold)
+        TimeStepper("${chosen.hour}h", stringResource(R.string.hour_earlier), stringResource(R.string.hour_later)) {
+            time = chosen.plusHours(it.toLong())
         }
+        TimeStepper("%02d min".format(Locale.ROOT, chosen.minute), stringResource(R.string.minutes_earlier), stringResource(R.string.minutes_later)) {
+            time = chosen.plusMinutes(it * 15L)
+        }
+        val free = chosen !in taken
+        if (!free) {
+            Text(stringResource(R.string.slot_exists, chosen.asHour()), fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Choice(stringResource(R.string.slot_add_at, chosen.asHour()), selected = free, 20.sp, Modifier.fillMaxWidth(), enabled = free) {
+            onAdd(chosen)
+            time = null
+        }
+        Choice(stringResource(R.string.cancel), selected = false, 20.sp, Modifier.fillMaxWidth()) { time = null }
+    }
+}
+
+@Composable
+private fun ResetSchedule(isDefault: Boolean, onReset: () -> Unit) {
+    var asking by rememberSaveable { mutableStateOf(false) }
+    var done by rememberSaveable { mutableStateOf(false) }
+    if (asking) {
+        Confirmation(
+            stringResource(R.string.reset_question),
+            R.string.reset_yes,
+            onYes = {
+                onReset()
+                asking = false
+                done = true
+            },
+            onNo = { asking = false },
+        )
+    } else {
+        SecondaryButton(if (done && isDefault) R.string.reset_done else R.string.reset, Palette.Blue) { asking = true }
+    }
+}
+
+/** Asked in place of the button just tapped: a slip of the finger changes nothing. */
+@Composable
+private fun Confirmation(question: String, yes: Int, onYes: () -> Unit, onNo: () -> Unit) = OpenedPanel {
+    Text(
+        question,
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        fontSize = 22.sp,
+        lineHeight = 28.sp,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Choice(stringResource(R.string.keep), selected = true, 20.sp, Modifier.fillMaxWidth(), onClick = onNo)
+    Choice(stringResource(yes), selected = false, 20.sp, Modifier.fillMaxWidth(), onClick = onYes)
+}
+
+/** Taller than the button it replaces: scrolls so that its last button is on screen. */
+@Composable
+private fun OpenedPanel(content: @Composable ColumnScope.() -> Unit) {
+    val view = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) { view.bringIntoView() }
+    Panel(Modifier.bringIntoViewRequester(view), content)
+}
+
+@Composable
+private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(modifier, shape = RoundedCornerShape(14.dp), color = Palette.Mist, contentColor = Palette.Ink) {
+        Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
+/** Two buttons on one line, or one above the other when the text is too large. */
+@Composable
+private fun SideBySide(first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+    if (isCramped(300)) {
+        first(Modifier.fillMaxWidth())
+        second(Modifier.fillMaxWidth())
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            first(Modifier.weight(1f))
+            second(Modifier.weight(1f))
+        }
+    }
+}
+
+/** [onStep] receives -1 or 1. */
+@Composable
+private fun TimeStepper(text: String, earlier: String, later: String, struck: Boolean = false, onStep: (Int) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Step("−", earlier) { onStep(-1) }
+        Text(
+            text,
+            Modifier.weight(1f),
+            fontSize = 28.sp,
+            lineHeight = 34.sp,
+            fontWeight = FontWeight.ExtraBold,
+            textAlign = TextAlign.Center,
+            textDecoration = if (struck) TextDecoration.LineThrough else null,
+        )
+        Step("+", later) { onStep(1) }
     }
 }
 

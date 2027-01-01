@@ -4,9 +4,11 @@ import android.app.Application
 import android.database.sqlite.SQLiteDatabase
 import io.github.khaliltabbal.tabbalia.DoseEvent.REMINDED
 import io.github.khaliltabbal.tabbalia.DoseEvent.TAKEN
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -61,6 +63,17 @@ class DoseStoreTest {
         assertEquals(null, store.firstDay())
         listOf(0L, -40L, -3L).forEach { store.record(lunch.plusDays(it), TAKEN, now) }
         assertEquals(day.minusDays(40), store.firstDay())
+    }
+
+    @Test
+    fun `a schedule with more, fewer or no times survives closing the app`() {
+        val times = List(8) { Slot(LocalTime.of(8 + it, 15)) }
+        val schedule = WeeklySchedule(mapOf(DayOfWeek.MONDAY to times, DayOfWeek.FRIDAY to times.take(1)))
+        listOf(schedule, WeeklySchedule(emptyMap())).forEach {
+            store.saveSchedule(it, now)
+            store.close()
+            assertEquals(it, DoseStore(context).use(DoseStore::schedule))
+        }
     }
 
     @Test
