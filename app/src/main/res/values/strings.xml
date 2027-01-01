@@ -79,9 +79,11 @@
     <string name="music">Musique</string>
     <string name="music_is">Musique\u00A0: %1$s</string>
     <string name="tune_winter">L’Hiver, largo</string>
+    <string name="tune_nocturne">Nocturne n°\u00A02</string>
     <string name="tune_gymnopedie">Gymnopédie n°\u00A01</string>
     <string name="tune_chime">Sonnerie simple</string>
     <string name="vivaldi" translatable="false">Vivaldi</string>
+    <string name="chopin" translatable="false">Chopin</string>
     <string name="satie" translatable="false">Satie</string>
     <string name="no_music">Sans musique</string>
     <string name="own_music">Votre musique</string>
@@ -99,5 +101,5 @@
     <string name="alarm_on_time">À l’heure</string>
     <string name="alarm_late">%1$d\u00A0min de retard</string>
     <string name="alarm_silent">N’a pas sonné</string>
-    <string name="credits"><![CDATA[Enregistrements, raccourcis et égalisés\u00A0:<br>• <a href="https://commons.wikimedia.org/wiki/File:11_-_Vivaldi_Winter_mvt_2_Largo_-_John_Harrison_violin.ogg">Vivaldi</a>, John Harrison (violon), Robert Turizziani (direction), Wichita State University Chamber Players, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a><br>• <a href="https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg">Satie</a>, Robin Alciatore (piano), Musopen, domaine public]]></string>
+    <string name="credits"><![CDATA[Enregistrements, raccourcis et égalisés\u00A0:<br>• <a href="https://commons.wikimedia.org/wiki/File:11_-_Vivaldi_Winter_mvt_2_Largo_-_John_Harrison_violin.ogg">Vivaldi</a>, John Harrison (violon), Robert Turizziani (direction), Wichita State University Chamber Players, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a><br>• <a href="https://commons.wikimedia.org/wiki/File:Frederic_Chopin_-_Nocturne_Eb_major_Opus_9,_number_2.ogg">Chopin</a>, Martha Goldstein (piano), <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.fr">CC BY-SA 2.0</a><br>• <a href="https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg">Satie</a>, Robin Alciatore (piano), Musopen, domaine public]]></string>
 </resources>

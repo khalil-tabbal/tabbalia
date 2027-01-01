@@ -13,6 +13,7 @@ import java.io.OutputStream
 /** Sounds shipped with the app. The names are saved on the phone: do not rename them. */
 enum class Tune(val title: Int, val by: Int, val sound: Int) {
     WINTER(R.string.tune_winter, R.string.vivaldi, R.raw.tune_winter),
+    NOCTURNE(R.string.tune_nocturne, R.string.chopin, R.raw.tune_nocturne),
     GYMNOPEDIE(R.string.tune_gymnopedie, R.string.satie, R.raw.tune_gymnopedie),
     CHIME(R.string.tune_chime, R.string.no_music, R.raw.chime),
 }
