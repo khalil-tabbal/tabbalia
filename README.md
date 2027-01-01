@@ -48,4 +48,4 @@ Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `ci` and `build`. A 
 1. In `CHANGELOG.md`, rename "Non publié" with the number and date (`## [X.Y.Z] - YYYY-MM-DD`), update the links at the bottom, then add an empty "Non publié" section above.
 2. Push the `vX.Y.Z` tag: it builds the signed APK and drafts a release with the changelog text.
 
-Secrets to define in the repository: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+The signing key lives in the `release` environment of the repository, which the owner approves by hand: see [docs/signing-key.md](docs/signing-key.md).

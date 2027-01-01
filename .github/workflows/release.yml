@@ -10,6 +10,8 @@ permissions: {}
 jobs:
   release:
     name: Signed APK
+    # Holds the signing key: the owner approves each use by hand. See docs/signing-key.md.
+    environment: release
     permissions:
       contents: write # creates the draft release
     runs-on: ubuntu-latest
