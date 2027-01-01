@@ -18,12 +18,18 @@ if [[ "$(adb shell getprop ro.kernel.qemu)$(adb shell getprop ro.boot.qemu)" != 
   exit 1
 fi
 
+# Certaines commandes n'existent pas sur les anciens Android.
+version=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+depuis() { ((version >= $1)); }
+
 dire() { printf '\n== %s\n' "$*"; }
 photo() { adb exec-out screencap -p > "$images/$1.png"; }
 echec() {
   echo "ÉCHEC : $*" >&2
   photo echec || true
+  adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' >&2 || true
   adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
+  adb shell dumpsys audio | grep -E 'state:|usage=' | tail -15 >&2 || true
   adb logcat -d -t 300 '*:W' | tail -80 >&2
   exit 1
 }
@@ -41,35 +47,53 @@ attendre() {
 demarre() { [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; }
 # Juste après un démarrage, la liaison avec le téléphone peut encore se couper : la demande est alors refaite.
 est_root() { adb root > /dev/null 2>&1; adb wait-for-device; [[ "$(adb shell id -u 2>/dev/null | tr -d '\r')" == 0 ]]; }
+# Heure de la prochaine alarme annoncée par Android, en millisecondes ; rien s'il n'y en a pas.
+prochaine() { adb shell dumpsys alarm | sed -n '/Next alarm clock information/,/^ *$/p' | grep -oE 'time:[0-9]+' | head -1 | cut -d: -f2 || true; }
+programmee() { [[ -n "$(prochaine)" ]]; }
 passer_root() { attendre 60 "le téléphone simulé refuse « adb root »" est_root; }
 # contient <motif> <texte> : pas de « commande | grep -q », peu fiable avec pipefail
 contient() { grep -qE "$1" <<< "$2"; }
 sonne() { contient 'isForeground=true' "$(adb shell dumpsys activity services "$app")"; }
 alarme_visible() { contient 'ResumedActivity.*AlarmActivity' "$(adb shell dumpsys activity activities)"; }
-joue() { contient 'USAGE_ALARM.*state:started|state:started.*USAGE_ALARM' "$(adb shell dumpsys audio)"; }
-verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
+joue() { contient 'state:started.*usage=(USAGE_ALARM|4) ' "$(adb shell dumpsys audio)"; }
+verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true|mShowingLockscreen=true|isStatusBarKeyguard=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
 
 en_veille() { [[ "$(adb shell dumpsys deviceidle get deep | tr -d '\r')" == IDLE ]]; }
 # Débranché, et application classée parmi celles qu'on n'ouvre presque jamais.
 endormir() {
   adb shell dumpsys battery unplug
-  adb shell am set-standby-bucket "$app" rare
+  if depuis 28; then adb shell am set-standby-bucket "$app" rare; fi
   adb shell dumpsys deviceidle enable all
   adb shell dumpsys deviceidle force-idle
   en_veille || echec "le téléphone n'entre pas en veille prolongée"
 }
-regler_heure() { adb shell "date $1" > /dev/null; }
+regler_fuseau() {
+  # 3 : « setTimeZone », avant que la commande « alarm » n'existe.
+  if depuis 31; then adb shell cmd alarm set-timezone "$1"; else adb shell service call alarm 3 s16 "$1" > /dev/null; fi
+  [[ "$(adb shell getprop persist.sys.timezone | tr -d '\r')" == "$1" ]] || echec "le fuseau $1 est refusé"
+}
+# regler_heure <heure de Paris>, quel que soit le fuseau du téléphone
+regler_heure() {
+  local voulue reelle
+  voulue=$(TZ=Europe/Paris date -d "$1" +%s)
+  # 2 : « setTime », avant que la commande « alarm » ne sache le faire.
+  if depuis 31; then adb shell cmd alarm set-time "${voulue}000"; else adb shell service call alarm 2 i64 "${voulue}000"; fi > /dev/null
+  reelle=$(adb shell date +%s | tr -d '\r')
+  ((reelle >= voulue && reelle < voulue + 10)) || echec "l'heure n'est pas réglée"
+}
 
 dire "Installation"
 adb wait-for-device
 attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
+# Sinon le réseau simulé remet le téléphone à l'heure de Londres.
 adb shell settings put global auto_time 0
-adb shell cmd alarm set-timezone Europe/Paris
+adb shell settings put global auto_time_zone 0
+regler_fuseau Europe/Paris
 # Deux heures avant l'alarme : à moins de trente minutes, Android refuse la veille prolongée.
-regler_heure 011411002027.00
+regler_heure '2027-01-14 11:00:00'
 adb install -r "$apk" > /dev/null
-adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
+if depuis 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
 photo 1-accueil
@@ -82,7 +106,7 @@ adb shell input keyevent SLEEP
 sleep 3
 endormir
 # Android sort lui-même de la veille un peu avant un réveil : l'état n'est donc plus vérifié ensuite.
-regler_heure 011412592027.40
+regler_heure '2027-01-14 12:59:30'
 attendre 90 "l'alarme de 13h n'a pas sonné" sonne
 attendre 30 "l'alarme ne s'affiche pas sur l'écran verrouillé" alarme_visible
 verrouille || echec "le téléphone n'était pas verrouillé"
@@ -91,16 +115,27 @@ sleep 3
 photo 2-alarme-verrouillee
 
 dire "Redémarrage, code pas encore saisi"
+# Les vieux téléphones chiffrés en bloc ne lancent aucune application avant la saisie du code : essai sans code.
+chiffrement=$(adb shell getprop ro.crypto.type | tr -d '\r')
+if [[ "$chiffrement" != file ]]; then adb shell locksettings clear --old 1234; fi
 adb reboot
 sleep 10
 adb wait-for-device
 attendre 900 "le téléphone ne redémarre pas" demarre
 passer_root
-[[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
-regler_heure 011415592027.40
+if [[ "$chiffrement" == file ]]; then
+  [[ "$(adb shell getprop sys.user.0.ce_available | tr -d '\r')" != true ]] || echec "le téléphone est déjà déverrouillé"
+fi
+attendre 60 "aucune alarme n'est programmée après le redémarrage" programmee
+# Le téléphone simulé reprend le fuseau de la machine à chaque démarrage.
+regler_fuseau Europe/Paris
+# Écran éteint : sur un téléphone déverrouillé et allumé, Android n'affiche qu'un bandeau.
+adb shell input keyevent SLEEP
+regler_heure '2027-01-14 15:59:30'
 attendre 90 "l'alarme de 16h n'a pas sonné après le redémarrage" sonne
 attendre 30 "l'alarme ne s'affiche pas avant la saisie du code" alarme_visible
 sleep 3
 photo 3-alarme-apres-redemarrage
 
+! contient "$app" "$(adb logcat -d -b crash)" || echec "l'application s'est arrêtée toute seule"
 dire "Tout est bon. Images : $images"

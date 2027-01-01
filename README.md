@@ -16,7 +16,7 @@ L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
 
 ## Essayer l'alarme
 
-`scripts/essai-alarme.sh` vérifie l'alarme sur un téléphone simulé : écran verrouillé, application fermée et veille prolongée (Doze), puis après un redémarrage sans saisir le code. La CI le lance à chaque pull request. Ne pas l'utiliser sur un vrai téléphone : il en change l'heure et le code.
+`scripts/essai-alarme.sh` vérifie l'alarme sur un téléphone simulé, sous Android 8, 12 et 16 : écran verrouillé, application fermée et veille prolongée (Doze), puis après un redémarrage sans saisir le code. La CI le lance à chaque pull request. Ne pas l'utiliser sur un vrai téléphone : il en change l'heure et le code.
 
 ## Contribuer
 
