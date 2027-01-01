@@ -79,7 +79,7 @@ class MusicTest {
             TabbaliaTheme {
                 MusicScreen(
                     chosen = Sound.Own("Notre chanson"),
-                    playing = Sound.Included(Tune.GYMNOPEDIE),
+                    playing = Sound.Included(Tune.NOCTURNE),
                     unreadable = false,
                     onPick = { calls += it },
                     onListen = { calls += it },
@@ -90,7 +90,7 @@ class MusicTest {
         }
         compose.capture("music")
         compose.onNodeWithContentDescription("Écouter, L’Hiver, largo").performClick()
-        compose.onNodeWithContentDescription("Arrêter, Gymnopédie n°\u00A01").performClick()
+        compose.onNodeWithContentDescription("Arrêter, Nocturne n°\u00A02").performClick()
         compose.onNodeWithText("L’Hiver, largo").performClick()
         compose.onNodeWithText("Choisir dans le téléphone").performScrollTo().performClick()
         assertEquals(listOf(Sound.Included(Tune.WINTER), null, Tune.WINTER, "parcourir"), calls)

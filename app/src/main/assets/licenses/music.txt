@@ -8,6 +8,12 @@ tune_winter.ogg
   CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
   https://commons.wikimedia.org/wiki/File:11_-_Vivaldi_Winter_mvt_2_Largo_-_John_Harrison_violin.ogg
 
+tune_nocturne.ogg
+  Frédéric Chopin, Nocturne in E-flat major, Op. 9 No. 2
+  Martha Goldstein (piano), Al Goldstein collection, Pandora Music, ibiblio.org
+  EFF Open Audio License, interchangeable with CC BY-SA 2.0, https://creativecommons.org/licenses/by-sa/2.0/
+  https://commons.wikimedia.org/wiki/File:Frederic_Chopin_-_Nocturne_Eb_major_Opus_9,_number_2.ogg
+
 tune_gymnopedie.ogg
   Erik Satie, Gymnopédie No. 1
   Robin Alciatore (piano), Musopen
