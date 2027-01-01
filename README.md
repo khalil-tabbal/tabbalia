@@ -24,7 +24,8 @@ L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
 2. Une branche et une pull request par ticket, avec `Closes #numéro`.
 3. Un changement visible ajoute sa ligne dans [CHANGELOG.md](CHANGELOG.md), sous « Non publié » (Ajouté, Modifié, Obsolète, Supprimé, Corrigé ou Sécurité). Un changement qui casse l'existant commence par « **Incompatible :** ».
 4. Les commits et le titre de la pull request sont en anglais et suivent [Conventional Commits 1.0.0](https://www.conventionalcommits.org/fr/v1.0.0/). La CI vérifie leur format avec commitlint.
-5. La CI (lint, tests, construction de l'APK) doit être verte avant de fusionner.
+5. Dans `.github/workflows`, chaque action est figée sur un commit, avec sa version en commentaire. La CI y cherche les failles avec [zizmor](https://docs.zizmor.sh/) ; pour le lancer soi-même : `uvx zizmor .github`.
+6. La CI (lint, tests, construction de l'APK) doit être verte avant de fusionner.
 
 Exemples de commits :
 
