@@ -17,7 +17,7 @@ keytool -genkeypair -keystore tabbalia.keystore -storetype PKCS12 -alias tabbali
 Then write down the SHA-256 fingerprint of the certificate, which is not secret:
 
 ```bash
-keytool -list -v -keystore tabbalia.keystore -alias tabbalia | grep SHA256:
+keytool -list -v -keystore tabbalia.keystore -alias tabbalia | grep -E 'SHA ?256:'
 ```
 
 ## 2. Keep two copies
