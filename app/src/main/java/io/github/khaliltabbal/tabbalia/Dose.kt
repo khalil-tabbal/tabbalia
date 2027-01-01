@@ -121,7 +121,7 @@ class DoseBook(
     }
 
     /** Prises qui doivent sonner. Celle dont l'heure était déjà passée se confirme sans alarme. */
-    private fun awaited(now: ZonedDateTime): List<Dose> =
+    fun awaited(now: ZonedDateTime): List<Dose> =
         recentDoses(now).filter { it.status == DoseStatus.DUE && isTracked(it.at, now) }
 
     private fun isTracked(at: LocalDateTime, now: ZonedDateTime) =
@@ -135,7 +135,7 @@ class DoseBook(
     }
 
     /** Une heure sautée en changeant de pays sonne à l'arrivée : elle n'est ni perdue ni oubliée. */
-    private fun dueTime(at: LocalDateTime, now: ZonedDateTime): Instant {
+    fun dueTime(at: LocalDateTime, now: ZonedDateTime): Instant {
         val planned = at.atZone(now.zone).toInstant()
         return if (travel != null && at > travel.from && planned < travel.at) travel.at else planned
     }

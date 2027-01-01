@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -56,9 +57,9 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     /** Les prises déjà notées restent telles quelles ; celles que le changement saute sonnent aussitôt. */
     fun choosePlace(place: Place) {
         val before = clock()
-        val missed = book(before).agenda(before).newlyMissed
+        val book = book(before)
         change {
-            missed.forEach { store.record(it, DoseEvent.MISSED, before.toInstant()) }
+            noteMissed(book, before)
             store.saveSettings(
                 PLACE to place.id,
                 TRAVEL_FROM to before.toLocalDateTime().toString(),
@@ -105,7 +106,14 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
         return minOf(tracked, store.firstDay() ?: tracked)
     }
 
-    fun take(at: LocalDateTime) = change { clock().let { store.record(at, DoseEvent.TAKEN, it.toInstant(), it.offset) } }
+    fun take(at: LocalDateTime) {
+        val now = clock()
+        val book = book(now)
+        // Confirmée depuis l'accueil alors que l'alarme aurait déjà dû sonner.
+        val due = book.awaited(now).find { it.at == at }?.let { book.dueTime(at, now) }
+        if (due != null && now.toInstant() >= due + RING_TOLERANCE) store.logAlarm(AlarmEntry(at, due, rang = null))
+        change { store.record(at, DoseEvent.TAKEN, now.toInstant(), now.offset) }
+    }
 
     fun undo(at: LocalDateTime) = change { store.undo(at, clock().toInstant()) }
 
@@ -116,9 +124,9 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     fun saveSchedule(schedule: WeeklySchedule) {
         val now = clock()
         // Les oublis des anciens horaires sont notés avant de passer aux nouveaux.
-        val missed = book(now).agenda(now).newlyMissed
+        val book = book(now)
         change {
-            missed.forEach { store.record(it, DoseEvent.MISSED, now.toInstant()) }
+            noteMissed(book, now)
             store.saveSchedule(schedule, now.toInstant())
         }
     }
@@ -126,13 +134,30 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     /** Le réveil vient de se déclencher : note les oublis et rend la prise pour laquelle sonner. */
     fun onAlarm(): LocalDateTime? {
         val now = clock()
-        val agenda = book(now).agenda(now)
+        val book = book(now)
+        val toRing = book.agenda(now).toRing
         change {
-            agenda.newlyMissed.forEach { store.record(it, DoseEvent.MISSED, now.toInstant()) }
-            agenda.toRing.forEach { store.record(it, DoseEvent.REMINDED, now.toInstant()) }
+            noteMissed(book, now)
+            toRing.forEach { store.record(it, DoseEvent.REMINDED, now.toInstant()) }
         }
-        return agenda.toRing.firstOrNull()
+        return toRing.firstOrNull()
     }
+
+    /** Une prise oubliée sans avoir sonné laisse une trace dans le journal des alarmes. */
+    private fun noteMissed(book: DoseBook, now: ZonedDateTime) = book.agenda(now).newlyMissed.forEach {
+        store.record(it, DoseEvent.MISSED, now.toInstant())
+        store.logAlarm(AlarmEntry(it, book.dueTime(it, now), rang = null))
+    }
+
+    /** Le téléphone sonne vraiment : à appeler une fois le son lancé, pas quand l'alarme est demandée. */
+    fun onRinging() {
+        val now = clock()
+        val book = book(now)
+        book.awaited(now).forEach { store.logAlarm(AlarmEntry(it.at, book.dueTime(it.at, now), now.toInstant())) }
+    }
+
+    /** Alarmes des trente derniers jours, la plus récente en premier. */
+    fun alarmLog(): List<AlarmEntry> = store.alarmLog(clock().toLocalDate().minusDays(30))
 
     /** À rappeler dès que l'horloge, les horaires ou le téléphone lui-même ont changé. */
     fun schedule() {
@@ -176,6 +201,9 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     }
 
     companion object {
+        /** Laisse à l'alarme le temps de démarrer. */
+        private val RING_TOLERANCE = Duration.ofMinutes(1)
+
         private const val PLACE = "place"
         private const val STAY = "stay"
         private const val TRAVEL_FROM = "travel_from"
