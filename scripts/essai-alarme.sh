@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Essai réel de l'alarme sur un téléphone simulé (image Android sans Google Play, qui accepte « adb root ») :
-#   1. téléphone verrouillé par un code, écran éteint, application fermée : l'alarme s'ouvre en grand ;
+#   1. téléphone verrouillé par un code, écran éteint, application fermée, en veille prolongée (Doze),
+#      comme posé sur une table toute la nuit : l'alarme s'ouvre en grand ;
 #   2. téléphone redémarré, code pas encore saisi : l'alarme suivante sonne aussi.
 # ATTENTION : change l'heure et le code du téléphone. Ne jamais lancer sur un vrai téléphone.
 #
@@ -48,6 +49,15 @@ alarme_visible() { contient 'ResumedActivity.*AlarmActivity' "$(adb shell dumpsy
 joue() { contient 'USAGE_ALARM.*state:started|state:started.*USAGE_ALARM' "$(adb shell dumpsys audio)"; }
 verrouille() { contient 'KeyguardShowing=true|mDreamingLockscreen=true' "$(adb shell dumpsys window; adb shell dumpsys activity activities)"; }
 
+en_veille() { [[ "$(adb shell dumpsys deviceidle get deep | tr -d '\r')" == IDLE ]]; }
+# Débranché, et application classée parmi celles qu'on n'ouvre presque jamais.
+endormir() {
+  adb shell dumpsys battery unplug
+  adb shell am set-standby-bucket "$app" rare
+  adb shell dumpsys deviceidle enable all
+  adb shell dumpsys deviceidle force-idle
+  en_veille || echec "le téléphone n'entre pas en veille prolongée"
+}
 regler_heure() { adb shell "date $1" > /dev/null; }
 
 dire "Installation"
@@ -56,19 +66,22 @@ attendre 600 "le téléphone ne démarre pas" demarre
 passer_root
 adb shell settings put global auto_time 0
 adb shell cmd alarm set-timezone Europe/Paris
-regler_heure 011412552027.00
+# Deux heures avant l'alarme : à moins de trente minutes, Android refuse la veille prolongée.
+regler_heure 011411002027.00
 adb install -r "$apk" > /dev/null
 adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
 photo 1-accueil
 
-dire "Application fermée, téléphone verrouillé, écran éteint"
+dire "Application fermée, téléphone verrouillé, en veille prolongée"
 adb shell locksettings set-pin 1234 > /dev/null
 adb shell input keyevent HOME
 adb shell am kill "$app"
 adb shell input keyevent SLEEP
 sleep 3
+endormir
+# Android sort lui-même de la veille un peu avant un réveil : l'état n'est donc plus vérifié ensuite.
 regler_heure 011412592027.40
 attendre 90 "l'alarme de 13h n'a pas sonné" sonne
 attendre 30 "l'alarme ne s'affiche pas sur l'écran verrouillé" alarme_visible
