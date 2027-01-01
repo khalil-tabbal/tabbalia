@@ -14,6 +14,18 @@ Each release lists the SHA-256 fingerprint of its APK. Compare it with the file 
 sha256sum tabbalia-X.Y.Z.apk
 ```
 
+Every release is signed with the same key. With `apksigner`, from the Android SDK build tools, check that the certificate is ours:
+
+```bash
+apksigner verify --print-certs tabbalia-X.Y.Z.apk
+```
+
+Certificate SHA-256 digest:
+
+```text
+b98f93168da41cb4e354668b0b25993995ad917203a3723063b302379fe298f1
+```
+
 ## What the app does with your data
 
 - Doses, times and settings stay on the phone. The app has no Internet permission, so it cannot send them.

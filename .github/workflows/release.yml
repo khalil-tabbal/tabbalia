@@ -48,6 +48,10 @@ jobs:
           apk="tabbalia-$TABBALIA_VERSION_NAME.apk"
           ./gradlew testDebugUnitTest assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$apk"
+          # SECURITY.md gives this fingerprint to users: another key would break every update.
+          signer=$("$(printf '%s\n' "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)" verify --print-certs "$apk" |
+            grep -oP 'certificate SHA-256 digest: \K[0-9a-f]{64}' | sort -u)
+          [[ -n "$signer" ]] && grep -qxF "$signer" SECURITY.md || { echo "::error::The APK is not signed with the key listed in SECURITY.md"; exit 1; }
           printf '\nSHA-256 (`%s`) : `%s`\n' "$apk" "$(sha256sum "$apk" | cut -d' ' -f1)" >> "$RUNNER_TEMP/notes.md"
       - name: Create the draft release
         env:
