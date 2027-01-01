@@ -6,6 +6,8 @@ Le format suit [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), e
 
 ## [Non publié]
 
+## [0.2.0] - 2027-01-01
+
 ### Ajouté
 
 - Historique des prises par jour, par semaine et par mois
@@ -17,6 +19,7 @@ Le format suit [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), e
 
 ### Modifié
 
+- **Incompatible :** l'application a maintenant sa clé de signature définitive. Désinstallez la version 0.1.0 avant d'installer celle-ci ; ses réglages et son historique sont perdus
 - L'alarme joue *L'Hiver* de Vivaldi au lieu de la sonnerie simple, sauf si vous choisissez un autre son
 
 ### Corrigé
@@ -35,5 +38,6 @@ Le format suit [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), e
 - Horaires réglables pour chaque jour de la semaine
 - Écran de démarrage avec le logo Tabbalia
 
-[Non publié]: https://github.com/khalil-tabbal/tabbalia/compare/4f29d6523485435e42b09905dd31a17148287209...main
+[Non publié]: https://github.com/khalil-tabbal/tabbalia/compare/v0.2.0...main
+[0.2.0]: https://github.com/khalil-tabbal/tabbalia/compare/4f29d6523485435e42b09905dd31a17148287209...v0.2.0
 [0.1.0]: https://github.com/khalil-tabbal/tabbalia/tree/4f29d6523485435e42b09905dd31a17148287209
