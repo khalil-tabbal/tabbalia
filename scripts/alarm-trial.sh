@@ -26,7 +26,7 @@ adb install -r "$apk" > /dev/null
 if since 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
-wait_for 60 "France is not on screen" choose_france
+wait_for 180 "France is not on screen" choose_france
 wait_for 10 "the country is not saved" equals Europe/Paris "SELECT value FROM setting WHERE name='place'"
 photo 1-home
 

@@ -6,6 +6,10 @@ An Android medicine reminder designed for older people: big buttons, one tap to 
 
 > Tabbalia helps you remember. It does not replace the advice of a doctor or pharmacist.
 
+## Install the app
+
+Download the APK from the [releases](https://github.com/khalil-tabbal/tabbalia/releases), then follow [docs/install.md](docs/install.md). It works on Android 8 and later.
+
 ## Build the app
 
 You need JDK 21 and the Android SDK (API 37.2).
@@ -58,3 +62,9 @@ Common types are `feat`, `fix`, `docs`, `test`, `refactor`, `ci` and `build`. A 
 2. Push the `vX.Y.Z` tag: it builds the signed APK and drafts a release with the changelog text.
 
 The signing key lives in the `release` environment of the repository, which the owner approves by hand: see [docs/signing-key.md](docs/signing-key.md).
+
+## Licence
+
+Copyright © 2026-2027 Khalil Tabbal. The code is under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`): you may use, change and share it, and a modified version that you distribute must stay under the same licence.
+
+The music and the font keep their own licences, listed in [`app/src/main/assets/licenses`](app/src/main/assets/licenses).
