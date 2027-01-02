@@ -63,11 +63,16 @@ tap() {
   [[ -n "${bottom:-}" ]] || return 1
   adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
 }
-# On a first boot, the slow Android launcher can cover the app with "not responding".
+# On a first boot, the slow Android launcher or system bars can cover the app with "not responding".
+# Killing the system bars makes them start again, as slowly: give them time instead.
 choose_france() {
   local stuck
   stuck=$(adb shell dumpsys window | grep -oE 'mCurrentFocus=.*Application Not Responding: [a-z0-9.]+' | grep -oE '[a-z0-9.]+$' | head -1 || true)
-  if [[ -n "$stuck" && "$stuck" != "$app" ]]; then adb shell am force-stop "$stuck"; fi
+  if [[ "$stuck" == com.android.systemui ]]; then
+    tap Wait || true
+  elif [[ -n "$stuck" && "$stuck" != "$app" ]]; then
+    adb shell am force-stop "$stuck"
+  fi
   adb shell am start -W -n "$app/.MainActivity" > /dev/null
   tap France
 }
@@ -118,7 +123,7 @@ adb install -r "$apk" > /dev/null
 if since 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
-wait_for 60 "France is not on screen" choose_france
+wait_for 180 "France is not on screen" choose_france
 wait_for 10 "the country is not saved" equals Europe/Paris "SELECT value FROM setting WHERE name='place'"
 photo 1-home
 
