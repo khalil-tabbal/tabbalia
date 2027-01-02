@@ -14,8 +14,8 @@ val NEWS_MARGIN: Duration = Duration.ofMinutes(10)
 /** A dose as its owner's phone sees it. [due] is the same instant everywhere, unlike [at]. */
 data class SharedDose(val at: LocalDateTime, val due: Instant, val status: DoseStatus, val takenAt: LocalTime? = null)
 
-/** What a phone tells its family: yesterday's doses, today's, and those of the week ahead. */
-data class SharedDoses(val sentAt: Instant, val place: Place, val doses: List<SharedDose>)
+/** What a phone tells its family: yesterday's doses, today's, and those of the week ahead. [follows]: nobody takes medicine here. */
+data class SharedDoses(val sentAt: Instant, val place: Place, val doses: List<SharedDose>, val follows: Boolean = false)
 
 enum class RelativeDoseStatus { TAKEN, MISSED, DUE, LATER, NO_NEWS }
 
@@ -79,6 +79,7 @@ data class Relative(
 fun SharedDoses.toJson(): JSONObject = json(
     "sentAt" to sentAt.toEpochMilli(),
     "place" to place.id,
+    "follows" to follows,
     "doses" to JSONArray(
         doses.map { json("at" to it.at.toString(), "due" to it.due.toEpochMilli(), "status" to it.status.name, "takenAt" to it.takenAt?.toString()) },
     ),
@@ -95,4 +96,5 @@ fun JSONObject.toSharedDoses() = SharedDoses(
             it.textOrNull("takenAt")?.let(LocalTime::parse),
         )
     },
+    optBoolean("follows"),
 )

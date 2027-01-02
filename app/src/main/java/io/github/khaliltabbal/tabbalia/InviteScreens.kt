@@ -69,6 +69,7 @@ fun AddPhoneScreen(
 fun JoinScreen(
     link: InviteLink,
     alreadyIn: Boolean,
+    follows: Boolean,
     busy: Boolean,
     failed: Boolean,
     refused: Boolean,
@@ -85,7 +86,15 @@ fun JoinScreen(
     }
     var name by rememberSaveable { mutableStateOf("") }
     val first = link.key == null
-    Paragraph(stringResource(if (first) R.string.join_first else R.string.join_explained))
+    Paragraph(
+        stringResource(
+            when {
+                first -> R.string.join_first
+                follows -> R.string.join_follow
+                else -> R.string.join_explained
+            },
+        ),
+    )
     Paragraph(stringResource(R.string.join_server, link.host))
     if (first) NameField(R.string.join_who, name) { name = it }
     if (failed) Failure()

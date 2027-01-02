@@ -121,6 +121,18 @@
     <string name="alarm_on_time">À l’heure</string>
     <string name="alarm_late">%1$d\u00A0min de retard</string>
     <string name="alarm_silent">N’a pas sonné</string>
+    <string name="use_title">Usage de ce téléphone</string>
+    <string name="use_question">Que voulez-vous faire\u00A0?</string>
+    <string name="use_medicine">Prendre mes médicaments</string>
+    <string name="use_medicine_explained">Ce téléphone sonne à l’heure de chaque prise.</string>
+    <string name="use_follow">Suivre un proche</string>
+    <string name="use_follow_explained">Ce téléphone ne sonne pas. Il montre si votre proche a pris ses médicaments.</string>
+    <string name="use_follow_question">Arrêter tous les rappels de ce téléphone\u00A0? L’historique est conservé.</string>
+    <string name="use_follow_yes">Oui, arrêter les rappels</string>
+    <string name="follow_none">Pour suivre un proche, rejoignez sa famille.</string>
+    <string name="follow_removed">Ce téléphone a été retiré de la famille.</string>
+    <string name="relative_follows">Suit les prises de ses proches</string>
+    <string name="join_follow">Rejoindre la famille\u00A0? Vous verrez si vos proches ont pris leurs médicaments.</string>
     <string name="family">Famille</string>
     <string name="family_none">Une famille permet à vos proches de voir si les médicaments sont pris. Les rappels sonnent aussi sans famille et sans Internet.</string>
     <string name="family_removed">Ce téléphone a été retiré de la famille. Les rappels continuent de sonner.</string>
@@ -130,7 +142,7 @@
     <string name="family_alerts">Me prévenir si un proche oublie une prise</string>
     <string name="family_me">Vos proches voient ce téléphone sous le nom : %1$s.</string>
     <string name="family_leave">Quitter la famille</string>
-    <string name="family_leave_question">Quitter la famille ? Vos proches ne verront plus vos prises.</string>
+    <string name="family_leave_question">Quitter la famille\u00A0? Ce téléphone et ceux de vos proches ne se verront plus.</string>
     <string name="family_leave_yes">Oui, quitter</string>
     <string name="missed_at">Oubli à %1$s</string>
     <string name="no_news">Pas de nouvelles</string>

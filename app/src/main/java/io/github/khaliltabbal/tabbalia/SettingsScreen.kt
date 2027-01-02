@@ -65,6 +65,7 @@ fun SettingsScreen(
     onMusic: () -> Unit,
     onAlarmLog: () -> Unit,
     onFamily: () -> Unit,
+    onUse: () -> Unit,
     onBack: () -> Unit,
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
@@ -131,13 +132,14 @@ fun SettingsScreen(
             SecondaryButton(R.string.family, Palette.Blue, onClick = onFamily)
             SecondaryButton(R.string.alarm_log, Palette.Blue, onClick = onAlarmLog)
             ResetSchedule(isDefault = schedule == WeeklySchedule.DEFAULT) { change(WeeklySchedule.DEFAULT) }
+            SecondaryButton(R.string.use_title, Palette.Blue, onClick = onUse)
             About(version)
         }
     }
 }
 
 @Composable
-private fun About(version: String) {
+fun About(version: String) {
     listOf(stringResource(R.string.not_medical_advice), stringResource(R.string.version, version)).forEach {
         Text(it, Modifier.fillMaxWidth(), fontSize = 18.sp, textAlign = TextAlign.Center)
     }

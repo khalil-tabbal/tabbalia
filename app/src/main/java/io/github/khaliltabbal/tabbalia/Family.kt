@@ -37,6 +37,8 @@ data class FamilyState(
     val alerts: Boolean,
     /** Another phone removed this one. */
     val removed: Boolean,
+    /** This phone only follows the others. */
+    val follows: Boolean = false,
 )
 
 /**
@@ -75,6 +77,7 @@ class Family(
             if (me == null) emptyList() else relatives(),
             alerts = store.setting(ALERTS) == ON,
             removed = store.setting(REMOVED) == ON,
+            follows = store.use() == Use.FOLLOW,
         )
     }
 

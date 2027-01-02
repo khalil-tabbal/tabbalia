@@ -45,12 +45,13 @@ class FamilyTest {
         val family = reminders.family
 
         init {
+            reminders.chooseUse(Use.MEDICINE)
             reminders.onAlarm()
         }
 
         fun sees(name: String) = family.state().relatives.single { it.name == name }
         fun names() = family.state().relatives.map { it.name }.toSet()
-        fun lunchOf(name: String) = sees(name).dosesToday(now.toInstant()).single { it.at == lunch }.status
+        fun lunchOf(name: String, day: Long = 0) = sees(name).dosesToday(now.toInstant()).single { it.at == lunch.plusDays(day) }.status
     }
 
     private val son = Phone("son")
@@ -210,6 +211,24 @@ class FamilyTest {
         assertNull(guest.family.state().me)
         son.family.sync()
         assertEquals(2, son.family.state().relatives.size)
+    }
+
+    @Test
+    fun `a phone that only follows never looks late`() {
+        gather()
+        mum.reminders.chooseUse(Use.FOLLOW)
+        now = now.plusDays(1).withHour(14).withMinute(1)
+        assertNull(mum.reminders.onAlarm())
+        mum.family.sync()
+        dad.reminders.onAlarm()
+        dad.family.sync()
+        son.family.sync()
+        val seen = son.sees("Maman")
+        assertTrue(seen.shared!!.follows)
+        assertEquals(emptyList<RelativeDose>(), seen.dosesToday(now.toInstant()))
+        mum.family.sync()
+        assertEquals(RelativeDoseStatus.MISSED, mum.lunchOf("Papa", day = 1))
+        assertEquals(1, notifications().size)
     }
 
     @Test

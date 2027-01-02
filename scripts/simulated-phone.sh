@@ -66,6 +66,8 @@ choose_france() {
     *) adb shell am force-stop "$stuck" ;;
   esac
   adb shell am start -W -n "$app/.MainActivity" > /dev/null
+  # Asked once, before the country.
+  if tap 'Prendre mes m[^"]*'; then sleep 2; fi
   tap France
 }
 become_root() { wait_for 60 "the simulated phone refuses adb root" is_root; }

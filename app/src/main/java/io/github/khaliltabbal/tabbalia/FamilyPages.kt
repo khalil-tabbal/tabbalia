@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.lifecycleScope
 import java.io.IOException
+import java.time.ZonedDateTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -86,6 +87,17 @@ fun FamilyPage(family: Family, onAdd: () -> Unit, onBack: () -> Unit) {
 }
 
 @Composable
+fun FollowPage(
+    family: Family,
+    now: ZonedDateTime,
+    country: String?,
+    problem: Problem?,
+    onFix: (Problem) -> Unit,
+    onFamily: () -> Unit,
+    onSettings: () -> Unit,
+) = FollowScreen(rememberFamilyState(family, REFRESH_MS), now, country, problem, onFix, family::setAlerts, onFamily, onSettings)
+
+@Composable
 fun AddPhonePage(family: Family, onDone: () -> Unit) {
     val calls = rememberServerCalls()
     val context = LocalContext.current
@@ -115,9 +127,11 @@ fun AddPhonePage(family: Family, onDone: () -> Unit) {
 @Composable
 fun JoinPage(family: Family, link: InviteLink, onJoined: () -> Unit, onBack: () -> Unit) {
     val calls = rememberServerCalls()
+    val state = remember { family.state() }
     JoinScreen(
         link,
-        alreadyIn = remember { family.state().me != null },
+        alreadyIn = state.me != null,
+        state.follows,
         calls.busy,
         failed = calls.failure != null,
         refused = calls.failure is RefusedException,

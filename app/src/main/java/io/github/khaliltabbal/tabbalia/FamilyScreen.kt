@@ -54,18 +54,32 @@ fun FamilyScreen(
     onBack: () -> Unit,
 ) = Page(R.string.family, onBack) {
     if (state.me == null) {
-        Paragraph(stringResource(if (state.removed) R.string.family_removed else R.string.family_none))
-        Paragraph(stringResource(R.string.family_how_to_join))
+        NoFamily(state)
         return@Page
     }
     if (failed) Failure()
     if (state.relatives.isEmpty()) Paragraph(stringResource(R.string.family_alone))
     state.relatives.forEach { RelativeCard(it, state, enabled = !busy) { onRemove(it) } }
-    if (state.relatives.any { it.dosesToday(state.now).isNotEmpty() }) Legend()
+    if (state.relatives.any { it.dosesToday(state.now).isNotEmpty() }) FamilyLegend()
     SecondaryButton(R.string.phone_add, Palette.Blue, onClick = onAdd)
     YesNo(R.string.family_alerts, state.alerts, onAlerts)
     Paragraph(stringResource(R.string.family_me, state.me))
     Leave(enabled = !busy, onLeave)
+}
+
+@Composable
+fun NoFamily(state: FamilyState) {
+    Paragraph(
+        stringResource(
+            when {
+                state.removed && state.follows -> R.string.follow_removed
+                state.removed -> R.string.family_removed
+                state.follows -> R.string.follow_none
+                else -> R.string.family_none
+            },
+        ),
+    )
+    Paragraph(stringResource(R.string.family_how_to_join))
 }
 
 /** Screen with a title, whose content scrolls. */
@@ -119,9 +133,9 @@ fun YesNo(label: Int, on: Boolean, onChange: (Boolean) -> Unit) {
     }
 }
 
+/** Without [onRemove], the card only shows. */
 @Composable
-private fun RelativeCard(relative: Relative, state: FamilyState, enabled: Boolean, onRemove: () -> Unit) {
-    var removing by rememberSaveable(relative.id) { mutableStateOf(false) }
+fun RelativeCard(relative: Relative, state: FamilyState, enabled: Boolean = true, onRemove: (() -> Unit)? = null) {
     val name = relative.name ?: stringResource(R.string.phone_new)
     Surface(shape = RoundedCornerShape(20.dp), color = Palette.Mist, contentColor = Palette.Ink) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -136,28 +150,34 @@ private fun RelativeCard(relative: Relative, state: FamilyState, enabled: Boolea
             }
             if (doses.isNotEmpty()) Doses(doses)
             News(relative, state)
-            if (removing) {
-                Confirmation(
-                    stringResource(R.string.phone_remove_question, name),
-                    R.string.phone_remove_yes,
-                    onYes = {
-                        removing = false
-                        onRemove()
-                    },
-                    onNo = { removing = false },
-                )
-            } else {
-                val description = stringResource(R.string.phone_remove_this, name)
-                Choice(
-                    stringResource(R.string.phone_remove),
-                    selected = false,
-                    18.sp,
-                    Modifier.semantics { contentDescription = description },
-                    padding = 18.dp,
-                    enabled = enabled,
-                ) { removing = true }
-            }
+            if (onRemove != null) RemovePhone(relative, name, enabled, onRemove)
         }
+    }
+}
+
+@Composable
+private fun RemovePhone(relative: Relative, name: String, enabled: Boolean, onRemove: () -> Unit) {
+    var removing by rememberSaveable(relative.id) { mutableStateOf(false) }
+    if (removing) {
+        Confirmation(
+            stringResource(R.string.phone_remove_question, name),
+            R.string.phone_remove_yes,
+            onYes = {
+                removing = false
+                onRemove()
+            },
+            onNo = { removing = false },
+        )
+    } else {
+        val description = stringResource(R.string.phone_remove_this, name)
+        Choice(
+            stringResource(R.string.phone_remove),
+            selected = false,
+            18.sp,
+            Modifier.semantics { contentDescription = description },
+            padding = 18.dp,
+            enabled = enabled,
+        ) { removing = true }
     }
 }
 
@@ -197,6 +217,7 @@ private fun News(relative: Relative, state: FamilyState) {
                 stringResource(R.string.last_news, last.toLocalDate().asDay(), last.toLocalTime().asTime())
             }
 
+            shared.follows -> stringResource(R.string.relative_follows)
             next != null -> stringResource(R.string.next_dose, next.asNext(LocalResources.current, here))
             else -> stringResource(R.string.no_reminder)
         },
@@ -256,7 +277,7 @@ private fun DoseCell(dose: RelativeDose, modifier: Modifier) {
 }
 
 @Composable
-private fun Legend() {
+fun FamilyLegend() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(DoseStatus.TAKEN to R.string.status_taken, DoseStatus.MISSED to R.string.legend_missed).forEach { (status, word) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

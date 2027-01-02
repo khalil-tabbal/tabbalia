@@ -14,6 +14,8 @@ How the phones of a family share their doses, and why it is built this way. To i
 
 Each phone publishes a single message: its doses from yesterday to a week ahead, its time zone, its name and its public key. A new message replaces the previous one. A phone back online sends its current state, so doses confirmed offline need no queue, and the server never holds a history.
 
+A phone can be there only to follow the others: it has no dose and no alarm, and its message says so (`follows`). The others then show that, rather than an empty day.
+
 A dose is missed when the person's own phone says so, an hour after the planned time. The other phones know the coming doses from the last message, so they check the server three minutes after each of those hours instead of polling all day. This works in Doze, without a push service.
 
 ## Keys

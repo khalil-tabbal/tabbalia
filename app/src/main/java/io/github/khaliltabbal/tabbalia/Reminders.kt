@@ -52,8 +52,21 @@ class Reminders(
         )
     }
 
-    /** Chosen country, or the phone's until someone answers. */
-    private fun place(): Place = chosenPlace() ?: phonePlace()
+    /** Null until someone answers: nothing rings before that. */
+    fun use(): Use? = store.use()
+
+    fun chooseUse(use: Use) {
+        if (use == use()) return
+        val now = clock()
+        val book = book(now)
+        change {
+            noteMissed(book, now)
+            store.saveUse(use, now.toInstant())
+        }
+    }
+
+    /** Chosen country, or the phone's until someone answers. Without reminders, the phone's is always right. */
+    private fun place(): Place = chosenPlace().takeIf { use() == Use.MEDICINE } ?: phonePlace()
 
     private fun chosenPlace(): Place? = store.setting(PLACE)?.let(::Place)
 
@@ -80,7 +93,7 @@ class Reminders(
     fun onPhoneZoneChanged(): Boolean {
         // Back home, the question may be asked again on the next trip.
         change { if (store.setting(STAY) != phonePlace().id) store.saveSettings(STAY to "") }
-        return chosenPlace() != null && clockAlert(clock()) is ClockAlert.Travel
+        return use() == Use.MEDICINE && chosenPlace() != null && clockAlert(clock()) is ClockAlert.Travel
     }
 
     private fun clockAlert(now: ZonedDateTime): ClockAlert? {
@@ -104,7 +117,7 @@ class Reminders(
         val book = book(now)
         val doses = (-1..Relative.DAYS_AHEAD).flatMap { book.historyOf(now.toLocalDate().plusDays(it), now).doses }
             .map { SharedDose(it.at, book.dueTime(it.at, now), it.status, it.takenAt) }
-        return SharedDoses(now.toInstant(), place(), doses)
+        return SharedDoses(now.toInstant(), place(), doses, follows = use() == Use.FOLLOW)
     }
 
     /** From the day [from] to the day [to], inclusive. */
@@ -207,7 +220,7 @@ class Reminders(
     private fun book(
         now: ZonedDateTime,
         from: LocalDate = now.toLocalDate().minusDays(DoseBook.SWEEP_DAYS),
-    ) = DoseBook(store.schedule(), store.records(from), store.trackedSince(), travel())
+    ) = DoseBook(if (use() == Use.MEDICINE) store.schedule() else WeeklySchedule(emptyMap()), store.records(from), store.trackedSince(), travel())
 
     private fun travel(): Travel? {
         val from = store.setting(TRAVEL_FROM) ?: return null

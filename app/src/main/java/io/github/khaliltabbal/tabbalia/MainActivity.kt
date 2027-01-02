@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS, MUSIC, ALARM_LOG, FAMILY, ADD_PHONE, JOIN }
+private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS, MUSIC, ALARM_LOG, FAMILY, ADD_PHONE, JOIN, USE }
 
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
         page = when (page) {
             Page.HISTORY, Page.SETTINGS, Page.JOIN -> Page.HOME
             Page.ADD_PHONE -> Page.FAMILY
+            Page.FAMILY -> if (reminders.use() == Use.FOLLOW) Page.HOME else Page.SETTINGS
             else -> Page.SETTINGS
         }
     }
@@ -83,8 +84,22 @@ class MainActivity : ComponentActivity() {
         BackHandler(page != Page.HOME, ::goBack)
         val state = rememberHomeState(reminders)
         val link = invitation
+        val use = remember(state) { reminders.use() }
         when {
-            state.chosen == null || page == Page.COUNTRY -> {
+            use == null || page == Page.USE -> UseScreen(
+                use,
+                onPick = {
+                    reminders.chooseUse(it)
+                    AlarmService.stopIfDone(this)
+                    if (page == Page.USE) page = Page.HOME
+                },
+                onBack = ::goBack,
+            )
+            page == Page.JOIN && link != null && use == Use.FOLLOW -> {
+                JoinPage(reminders.family, link, onJoined = { page = Page.HOME }, onBack = ::goBack)
+            }
+            use == Use.FOLLOW && page != Page.FAMILY && page != Page.ADD_PHONE -> FollowPages()
+            use == Use.MEDICINE && state.chosen == null || page == Page.COUNTRY -> {
                 CountryScreen(
                     state.now,
                     state.chosen,
@@ -113,6 +128,7 @@ class MainActivity : ComponentActivity() {
                     onMusic = { page = Page.MUSIC },
                     onAlarmLog = { page = Page.ALARM_LOG },
                     onFamily = { page = Page.FAMILY },
+                    onUse = { page = Page.USE },
                     onBack = { page = Page.HOME },
                 )
             }
@@ -163,6 +179,29 @@ class MainActivity : ComponentActivity() {
                 },
                 onUndo = reminders::undo,
                 onHistory = { page = Page.HISTORY },
+                onSettings = { page = Page.SETTINGS },
+            )
+        }
+    }
+
+    @Composable
+    private fun FollowPages() {
+        val state = rememberHomeState(reminders)
+        if (page == Page.SETTINGS) {
+            FollowSettingsScreen(
+                version = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
+                onUse = { page = Page.USE },
+                onFamily = { page = Page.FAMILY },
+                onBack = ::goBack,
+            )
+        } else {
+            FollowPage(
+                reminders.family,
+                state.now,
+                state.country,
+                problem = remember(state) { Problem.first(this, Use.FOLLOW) },
+                onFix = { startActivity(it.fix(this)) },
+                onFamily = { page = Page.FAMILY },
                 onSettings = { page = Page.SETTINGS },
             )
         }

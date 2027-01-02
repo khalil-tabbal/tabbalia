@@ -141,7 +141,7 @@ class FamilyScreenTest {
     fun `only the first phone chooses its name`() {
         var joined: String? = null
         val first = link.copy(key = null)
-        show { JoinScreen(first, alreadyIn = false, busy = false, failed = false, refused = false, onJoin = { joined = it }, onBack = {}) }
+        show { JoinScreen(first, alreadyIn = false, follows = false, busy = false, failed = false, refused = false, onJoin = { joined = it }, onBack = {}) }
         compose.onNodeWithText("Oui, rejoindre").assertIsNotEnabled()
         compose.onNodeWithText("Nom").performTextInput("Khadija")
         compose.capture("join-first")
@@ -151,7 +151,7 @@ class FamilyScreenTest {
 
     @Test
     fun `an invited phone only confirms`() {
-        show { JoinScreen(link, alreadyIn = false, busy = false, failed = true, refused = false, onJoin = {}, onBack = {}) }
+        show { JoinScreen(link, alreadyIn = false, follows = false, busy = false, failed = true, refused = false, onJoin = {}, onBack = {}) }
         compose.capture("join")
         compose.onNodeWithText("Nom").assertDoesNotExist()
         compose.onNodeWithText("tabbalia.example.org", substring = true).assertIsDisplayed()
