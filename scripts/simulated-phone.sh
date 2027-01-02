@@ -19,6 +19,8 @@ photo() { adb exec-out screencap -p > "$images/$1.png"; }
 fail() {
   echo "FAILED: $*" >&2
   photo failure || true
+  echo "On screen:" >&2
+  adb exec-out uiautomator dump /dev/tty | grep -oE 'text="[^"]+"' >&2 || true
   adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' >&2 || true
   adb shell dumpsys alarm | grep -A12 "$app" | head -40 >&2 || true
   adb shell dumpsys audio | grep -E 'state:|usage=' | tail -15 >&2 || true

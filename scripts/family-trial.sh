@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Real family trial: the app on a simulated phone, the real server, and nginx for HTTPS as in
-# server/README.md. The phone stays locked and in Doze:
+# server/README.md. The screen stays off, in Doze:
 #   1. it opens an invitation and joins a family;
 #   2. nobody answers the alarm: the missed dose reaches the server at once;
 #   3. a relative's dose could be missed: the phone asks the server three minutes later.
@@ -51,13 +51,24 @@ more_requests() { (($(requests "$1") > $2)); }
 [[ "${SERVER_ONLY:-}" != true ]] || { "$work/server" new-family; requests 'GET /healthz'; exit; }
 
 say "Phone"
-adb shell locksettings clear --old 1234 > /dev/null || true
+# The alarm trial leaves it rebooted, with its PIN never entered.
+unlock() {
+  adb shell input keyevent WAKEUP
+  adb shell wm dismiss-keyguard
+  sleep 2
+  if locked; then
+    adb shell input text 1234
+    adb shell input keyevent ENTER
+    sleep 2
+  fi
+  ! locked
+}
+wait_for 60 "the phone stays locked" unlock
+adb shell locksettings clear --old 1234 || true
 adb shell dumpsys deviceidle unforce > /dev/null
 adb shell dumpsys battery reset
 set_time_zone Europe/Paris
 set_clock '2027-01-15 11:00:00'
-adb shell input keyevent WAKEUP
-adb shell wm dismiss-keyguard
 adb shell pm clear "$app" > /dev/null
 if since 33; then adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS; fi
 # Only debug builds accept certificates added by hand.
@@ -77,7 +88,7 @@ wait_for 60 "the phone does not send its doses" more_requests "PUT /v1/state" 0
 sleep 3
 photo 2-family
 
-say "Missed dose, phone locked and in Doze"
+say "Missed dose, phone in Doze"
 adb shell input keyevent HOME
 adb shell am kill "$app"
 adb shell input keyevent SLEEP
@@ -110,8 +121,7 @@ PYTHON
 adb push "$work/relative.sql" /data/local/tmp/ > /dev/null
 adb shell "sqlite3 /data/user_de/0/$app/databases/tabbalia.db < /data/local/tmp/relative.sql"
 # A force-stopped app receives nothing until it is opened again.
-adb shell input keyevent WAKEUP
-adb shell wm dismiss-keyguard
+wait_for 60 "the phone stays locked" unlock
 adb shell am start -W -n "$app/.MainActivity" > /dev/null
 sleep 5
 adb shell input keyevent HOME
