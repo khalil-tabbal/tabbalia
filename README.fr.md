@@ -6,6 +6,10 @@ Application Android de rappels de médicaments, pensée pour les personnes âgé
 
 > Tabbalia aide à ne pas oublier. Elle ne remplace pas l'avis d'un médecin ou d'un pharmacien.
 
+## Installer l'application
+
+Téléchargez l'APK depuis les [versions publiées](https://github.com/khalil-tabbal/tabbalia/releases), puis suivez [docs/install.fr.md](docs/install.fr.md). Il faut Android 8 ou plus récent.
+
 ## Construire l'application
 
 Il faut un JDK 21 et le SDK Android (API 37.2).

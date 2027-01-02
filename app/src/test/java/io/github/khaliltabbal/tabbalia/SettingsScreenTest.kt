@@ -85,6 +85,7 @@ class SettingsScreenTest {
         compose.capture("narrow-settings")
         compose.onNodeWithText("12h45").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Version 1.2.3").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("ne remplace pas l’avis d’un médecin", substring = true).assertIsDisplayed()
         compose.capture("narrow-settings-bottom")
     }
 

@@ -6,6 +6,10 @@ An Android medicine reminder designed for older people: big buttons, one tap to 
 
 > Tabbalia helps you remember. It does not replace the advice of a doctor or pharmacist.
 
+## Install the app
+
+Download the APK from the [releases](https://github.com/khalil-tabbal/tabbalia/releases), then follow [docs/install.md](docs/install.md). It works on Android 8 and later.
+
 ## Build the app
 
 You need JDK 21 and the Android SDK (API 37.2).
