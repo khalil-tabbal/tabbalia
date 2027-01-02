@@ -9,5 +9,6 @@ class TabbaliaApp : Application() {
         super.onCreate()
         AlarmNotification.createChannel(this)
         TravelNotification.createChannel(this)
+        MissedNotification.createChannel(this)
     }
 }

@@ -8,10 +8,21 @@ Le format suit [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), e
 
 ### Ajouté
 
+- Famille, au choix : chaque proche voit les prises du jour des autres, et peut être prévenu d'un oubli. Il faut son propre serveur
+- Usage « Suivre un proche » : aucune prise ni alarme, et les prises de vos proches dès l'accueil. La question est posée au premier lancement, et le choix se change dans les réglages
+- Ajout d'un téléphone à la famille par un code à viser ou un lien, sans compte
 - Ajout et suppression de prises pour chaque jour de la semaine, dans les réglages
 - Bouton pour rétablir les horaires par défaut, sans toucher à l'historique, à la musique ni au pays
 - Rappel en bas des réglages : Tabbalia ne remplace pas l'avis d'un médecin ou d'un pharmacien
 - Licence GPL 3.0 : le code de Tabbalia est libre
+
+### Modifié
+
+- L'application demande l'accès à Internet, pour la famille seulement. Sans famille, elle ne contacte personne et rien ne quitte le téléphone
+
+### Sécurité
+
+- Les prises partagées avec la famille sont chiffrées de téléphone à téléphone : le serveur ne peut pas les lire
 
 ## [0.2.0] - 2027-01-01
 

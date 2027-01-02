@@ -1,6 +1,7 @@
 package io.github.khaliltabbal.tabbalia
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,17 +16,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS, MUSIC, ALARM_LOG }
+private enum class Page { HOME, HISTORY, SETTINGS, COUNTRY, THOUGHTS, MUSIC, ALARM_LOG, FAMILY, ADD_PHONE, JOIN, USE }
 
 class MainActivity : ComponentActivity() {
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    private var page by mutableStateOf(Page.HOME)
+    private var invitation by mutableStateOf<InviteLink?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,16 +38,68 @@ class MainActivity : ComponentActivity() {
             // Android only asks once or twice; after that, the home screen leads to the setting.
             askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        if (savedInstanceState == null) {
+            open(intent)
+        } else {
+            page = Page.entries[savedInstanceState.getInt(PAGE)]
+            invitation = savedInstanceState.getString(INVITATION)?.let(InviteLink::parse)
+        }
         setContent { TabbaliaTheme { CurrentPage() } }
+    }
+
+    /** From an invitation or a missed dose notification. */
+    private fun open(intent: Intent) {
+        val received = intent.dataString?.let(InviteLink::parse)
+        when {
+            received != null -> {
+                invitation = received
+                page = Page.JOIN
+            }
+            intent.action == SHOW_FAMILY -> page = Page.FAMILY
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        open(intent)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(PAGE, page.ordinal)
+        outState.putString(INVITATION, invitation?.toString())
+    }
+
+    private fun goBack() {
+        page = when (page) {
+            Page.HISTORY, Page.SETTINGS, Page.JOIN -> Page.HOME
+            Page.ADD_PHONE -> Page.FAMILY
+            Page.FAMILY -> if (reminders.use() == Use.FOLLOW) Page.HOME else Page.SETTINGS
+            else -> Page.SETTINGS
+        }
     }
 
     @Composable
     private fun CurrentPage() {
-        var page by rememberSaveable { mutableStateOf(Page.HOME) }
-        BackHandler(page != Page.HOME) { page = if (page == Page.HISTORY || page == Page.SETTINGS) Page.HOME else Page.SETTINGS }
+        BackHandler(page != Page.HOME, ::goBack)
         val state = rememberHomeState(reminders)
+        val link = invitation
+        val use = remember(state) { reminders.use() }
         when {
-            state.chosen == null || page == Page.COUNTRY -> {
+            use == null || page == Page.USE -> UseScreen(
+                use,
+                onPick = {
+                    reminders.chooseUse(it)
+                    AlarmService.stopIfDone(this)
+                    if (page == Page.USE) page = Page.HOME
+                },
+                onBack = ::goBack,
+            )
+            page == Page.JOIN && link != null && use == Use.FOLLOW -> {
+                JoinPage(reminders.family, link, onJoined = { page = Page.HOME }, onBack = ::goBack)
+            }
+            use == Use.FOLLOW && page != Page.FAMILY && page != Page.ADD_PHONE -> FollowPages()
+            use == Use.MEDICINE && state.chosen == null || page == Page.COUNTRY -> {
                 CountryScreen(
                     state.now,
                     state.chosen,
@@ -72,9 +127,14 @@ class MainActivity : ComponentActivity() {
                     onThoughts = { page = Page.THOUGHTS },
                     onMusic = { page = Page.MUSIC },
                     onAlarmLog = { page = Page.ALARM_LOG },
+                    onFamily = { page = Page.FAMILY },
+                    onUse = { page = Page.USE },
                     onBack = { page = Page.HOME },
                 )
             }
+            page == Page.FAMILY -> FamilyPage(reminders.family, onAdd = { page = Page.ADD_PHONE }, onBack = ::goBack)
+            page == Page.ADD_PHONE -> AddPhonePage(reminders.family, onDone = { page = Page.FAMILY })
+            page == Page.JOIN && link != null -> JoinPage(reminders.family, link, onJoined = { page = Page.FAMILY }, onBack = ::goBack)
             page == Page.ALARM_LOG -> {
                 AlarmLogScreen(remember(state) { reminders.alarmLog() }, onBack = { page = Page.SETTINGS })
             }
@@ -124,6 +184,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    @Composable
+    private fun FollowPages() {
+        val state = rememberHomeState(reminders)
+        if (page == Page.SETTINGS) {
+            FollowSettingsScreen(
+                version = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
+                onUse = { page = Page.USE },
+                onFamily = { page = Page.FAMILY },
+                onBack = ::goBack,
+            )
+        } else {
+            FollowPage(
+                reminders.family,
+                state.now,
+                state.country,
+                problem = remember(state) { Problem.first(this, Use.FOLLOW) },
+                onFix = { startActivity(it.fix(this)) },
+                onFamily = { page = Page.FAMILY },
+                onSettings = { page = Page.SETTINGS },
+            )
+        }
+    }
+
     private fun choosePlace(place: Place) {
         reminders.choosePlace(place)
         AlarmService.stopIfDone(this)
@@ -134,6 +217,13 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // A permission may have changed in the phone settings.
         reminders.schedule()
+        reminders.family.wake()
+    }
+
+    companion object {
+        const val SHOW_FAMILY = "io.github.khaliltabbal.tabbalia.SHOW_FAMILY"
+        private const val PAGE = "page"
+        private const val INVITATION = "invitation"
     }
 }
 

@@ -90,6 +90,7 @@ class DoseStoreTest {
         val upgraded = DoseStore(context)
         assertEquals(mapOf(lunch to DoseRecord(TAKEN, now)), upgraded.records(day))
         assertEquals(null, upgraded.setting("place"))
+        assertEquals("its reminders keep ringing", Use.MEDICINE, upgraded.use())
         upgraded.saveSettings("place" to "Europe/Paris")
         assertEquals("Europe/Paris", upgraded.setting("place"))
         upgraded.logAlarm(AlarmEntry(lunch, now, now))

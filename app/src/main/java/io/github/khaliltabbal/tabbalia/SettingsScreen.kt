@@ -64,6 +64,8 @@ fun SettingsScreen(
     onThoughts: () -> Unit,
     onMusic: () -> Unit,
     onAlarmLog: () -> Unit,
+    onFamily: () -> Unit,
+    onUse: () -> Unit,
     onBack: () -> Unit,
 ) {
     var day by rememberSaveable { mutableStateOf(today) }
@@ -127,15 +129,17 @@ fun SettingsScreen(
             )
             SecondaryButton(R.string.music, Palette.Blue, onClick = onMusic)
             SecondaryButton(R.string.thoughts, Palette.Blue, onClick = onThoughts)
+            SecondaryButton(R.string.family, Palette.Blue, onClick = onFamily)
             SecondaryButton(R.string.alarm_log, Palette.Blue, onClick = onAlarmLog)
             ResetSchedule(isDefault = schedule == WeeklySchedule.DEFAULT) { change(WeeklySchedule.DEFAULT) }
+            SecondaryButton(R.string.use_title, Palette.Blue, onClick = onUse)
             About(version)
         }
     }
 }
 
 @Composable
-private fun About(version: String) {
+fun About(version: String) {
     listOf(stringResource(R.string.not_medical_advice), stringResource(R.string.version, version)).forEach {
         Text(it, Modifier.fillMaxWidth(), fontSize = 18.sp, textAlign = TextAlign.Center)
     }
@@ -241,7 +245,7 @@ private fun ResetSchedule(isDefault: Boolean, onReset: () -> Unit) {
 
 /** Asked in place of the button just tapped: a slip of the finger changes nothing. */
 @Composable
-private fun Confirmation(question: String, yes: Int, onYes: () -> Unit, onNo: () -> Unit) = OpenedPanel {
+fun Confirmation(question: String, yes: Int, onYes: () -> Unit, onNo: () -> Unit) = OpenedPanel {
     Text(
         question,
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -255,14 +259,14 @@ private fun Confirmation(question: String, yes: Int, onYes: () -> Unit, onNo: ()
 
 /** Taller than the button it replaces: scrolls so that its last button is on screen. */
 @Composable
-private fun OpenedPanel(content: @Composable ColumnScope.() -> Unit) {
+fun OpenedPanel(content: @Composable ColumnScope.() -> Unit) {
     val view = remember { BringIntoViewRequester() }
     LaunchedEffect(Unit) { view.bringIntoView() }
     Panel(Modifier.bringIntoViewRequester(view), content)
 }
 
 @Composable
-private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier, shape = RoundedCornerShape(14.dp), color = Palette.Mist, contentColor = Palette.Ink) {
         Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
     }

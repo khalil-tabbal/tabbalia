@@ -20,8 +20,10 @@ class PermissionsTest {
 
     private companion object {
         val REVIEWED = setOf(
+            "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.FOREGROUND_SERVICE",
             "android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED",
+            "android.permission.INTERNET",
             "android.permission.POST_NOTIFICATIONS",
             "android.permission.RECEIVE_BOOT_COMPLETED",
             "android.permission.USE_EXACT_ALARM",

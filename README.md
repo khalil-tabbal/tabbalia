@@ -22,11 +22,11 @@ The APK is then in `app/build/outputs/apk/debug/`.
 
 ## Try the alarm
 
-`scripts/alarm-trial.sh` checks the alarm on a simulated phone running Android 8, 12 and 16: locked screen with the app closed and the phone in Doze, reboot without entering the PIN, app update, time zone change, and an hour without an answer. CI runs it on every pull request. Do not use it on a real phone: it changes the clock and the PIN.
+`scripts/alarm-trial.sh` checks the alarm on a simulated phone running Android 8, 12 and 16: locked screen with the app closed and the phone in Doze, reboot without entering the PIN, app update, time zone change, and an hour without an answer. `scripts/family-trial.sh` then checks family tracking there, with the real server. CI runs both on every pull request. Do not use them on a real phone: they change the clock and the PIN.
 
 ## Family server
 
-[server/](server/README.md) holds the optional server that lets a family follow each other's doses, encrypted from phone to phone. The app does not use it yet.
+[server/](server/README.md) holds the optional server that lets a family follow each other's doses, encrypted from phone to phone. Without it, the app works alone.
 
 ## Security
 

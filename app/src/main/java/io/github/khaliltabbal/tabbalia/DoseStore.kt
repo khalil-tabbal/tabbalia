@@ -31,6 +31,8 @@ class DoseStore(context: Context) :
                 "PRIMARY KEY (day, position))",
         )
         db.writeSlots(WeeklySchedule.DEFAULT)
+        // Only on a new phone: one that already has the app keeps its reminders, without a question.
+        db.execSQL("INSERT INTO setting VALUES ('$USE', '')")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -39,6 +41,19 @@ class DoseStore(context: Context) :
             db.execSQL(SETTING)
         }
         if (oldVersion < 3) db.execSQL(ALARM)
+    }
+
+    /** What this phone is for, or null until someone answers. */
+    fun use(): Use? = when (val use = setting(USE)) {
+        null -> Use.MEDICINE
+        "" -> null
+        else -> Use.valueOf(use)
+    }
+
+    /** From now on: doses planned before [since] are neither due nor missed. */
+    fun saveUse(use: Use, since: Instant) {
+        saveSettings(USE to use.name)
+        saveSchedule(schedule(), since)
     }
 
     fun setting(name: String): String? =
@@ -179,6 +194,7 @@ class DoseStore(context: Context) :
     }
 
     private companion object {
+        const val USE = "use"
         const val SETTING = "CREATE TABLE setting (name TEXT PRIMARY KEY, value TEXT NOT NULL)"
         const val ALARM = "CREATE TABLE alarm (at TEXT PRIMARY KEY, due INTEGER NOT NULL, rang INTEGER)"
     }

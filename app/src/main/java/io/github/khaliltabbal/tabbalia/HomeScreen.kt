@@ -128,20 +128,20 @@ fun HomeScreen(
                 state.clockAlert?.let { ClockCard(it, state, onMove, onStay) }
                 HeadlineCard(state, onTake, onUndo, Modifier.weight(1f))
                 if (state.today.isNotEmpty()) DayGrid(state.today)
-                Navigation(onHistory, onSettings)
+                Navigation(R.string.history, onHistory, onSettings)
             }
         }
     }
 }
 
 @Composable
-private fun Navigation(onHistory: () -> Unit, onSettings: () -> Unit) {
+fun Navigation(first: Int, onFirst: () -> Unit, onSettings: () -> Unit) {
     if (isCramped()) {
-        SecondaryButton(R.string.history, Palette.Blue, onClick = onHistory)
+        SecondaryButton(first, Palette.Blue, onClick = onFirst)
         SecondaryButton(R.string.settings, Palette.Blue, onClick = onSettings)
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SecondaryButton(R.string.history, Palette.Blue, Modifier.weight(1f), onHistory)
+            SecondaryButton(first, Palette.Blue, Modifier.weight(1f), onFirst)
             SecondaryButton(R.string.settings, Palette.Blue, Modifier.weight(1f), onSettings)
         }
     }
@@ -149,7 +149,7 @@ private fun Navigation(onHistory: () -> Unit, onSettings: () -> Unit) {
 
 /** A reminder that cannot ring is the worst failure: say it before anything else. */
 @Composable
-private fun ProblemCard(problem: Problem, onFix: () -> Unit) {
+fun ProblemCard(problem: Problem, onFix: () -> Unit) {
     Notice(stringResource(problem.message)) { NoticeButton(stringResource(R.string.fix), onFix) }
 }
 

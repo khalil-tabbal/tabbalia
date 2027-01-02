@@ -53,6 +53,8 @@ enum class Problem(val message: Int) {
     }
 
     companion object {
-        fun first(context: Context): Problem? = entries.firstOrNull { it.exists(context) }
+        /** A phone without reminders only needs its notifications, on time. */
+        fun first(context: Context, use: Use = Use.MEDICINE): Problem? =
+            entries.filter { use == Use.MEDICINE || it == NOTIFICATIONS || it == EXACT_ALARMS }.firstOrNull { it.exists(context) }
     }
 }

@@ -31,6 +31,7 @@ class RemindersTest {
     @Before
     fun setUp() {
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
+        reminders.chooseUse(Use.MEDICINE)
         // Doses missed during the first week do not matter in these tests.
         reminders.onAlarm()
     }
@@ -39,6 +40,34 @@ class RemindersTest {
         Instant.ofEpochMilli(shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.single().triggerAtMs)
 
     private fun today(hour: Int, minute: Int = 0) = now.withHour(hour).withMinute(minute).toInstant()
+
+    @Test
+    fun `a phone that follows has no alarm, keeps its history, and starts again without a missed dose`() {
+        now = now.withHour(13)
+        reminders.take(lunch)
+        reminders.chooseUse(Use.FOLLOW)
+        assertEquals(0, shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.size)
+        now = now.withHour(20)
+        assertNull(reminders.onAlarm())
+        reminders.chooseUse(Use.MEDICINE)
+        assertNull(reminders.onAlarm())
+        assertEquals(today(22), nextAlarm())
+        val today = reminders.home().today.associate { it.at.hour to it.status }
+        assertEquals(DoseStatus.TAKEN, today[13])
+        assertEquals(DoseStatus.UNKNOWN, today[16])
+    }
+
+    @Test
+    fun `nothing rings nor is missed before the first answer`() {
+        context.createDeviceProtectedStorageContext().deleteDatabase("tabbalia.db")
+        val fresh = Reminders(context) { now }
+        assertNull(fresh.use())
+        now = now.withHour(14).withMinute(30)
+        assertNull(fresh.onAlarm())
+        fresh.chooseUse(Use.MEDICINE)
+        assertEquals(today(16), nextAlarm())
+        assertTrue(fresh.home().today.none { it.status == DoseStatus.MISSED })
+    }
 
     @Test
     fun `a single exact alarm is scheduled`() {
