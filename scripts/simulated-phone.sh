@@ -55,11 +55,16 @@ tap() {
   [[ -n "${bottom:-}" ]] || return 1
   adb shell input tap $(((left + right) / 2)) $(((top + bottom) / 2))
 }
-# On a first boot, the slow Android launcher can cover the app with "not responding".
+# On a first boot, the slow Android launcher or status bar can cover the app with "not responding".
 choose_france() {
   local stuck
   stuck=$(adb shell dumpsys window | grep -oE 'mCurrentFocus=.*Application Not Responding: [a-z0-9.]+' | grep -oE '[a-z0-9.]+$' | head -1 || true)
-  if [[ -n "$stuck" && "$stuck" != "$app" ]]; then adb shell am force-stop "$stuck"; fi
+  case "$stuck" in
+    '' | "$app") ;;
+    # Android restarts it at once, and it would be just as slow again: give it time.
+    com.android.systemui) tap Wait || true ;;
+    *) adb shell am force-stop "$stuck" ;;
+  esac
   adb shell am start -W -n "$app/.MainActivity" > /dev/null
   tap France
 }
