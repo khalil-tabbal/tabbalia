@@ -58,3 +58,9 @@ Les types courants sont `feat` (nouveauté), `fix` (correction), `docs`, `test`,
 2. Poser le tag `vX.Y.Z` : il construit l'APK signé et crée un brouillon de version, avec le texte du journal comme annonce.
 
 La clé de signature se trouve dans l'environnement `release` du dépôt, que le propriétaire valide à la main : voir [docs/signing-key.fr.md](docs/signing-key.fr.md).
+
+## Licence
+
+Copyright © 2026-2027 Khalil Tabbal. Le code est sous [licence publique générale GNU, version 3](LICENSE) (`GPL-3.0-only`) : vous pouvez l'utiliser, le modifier et le partager, et une version modifiée que vous distribuez doit rester sous la même licence.
+
+Les musiques et la police gardent leurs propres licences, indiquées dans [`app/src/main/assets/licenses`](app/src/main/assets/licenses).
