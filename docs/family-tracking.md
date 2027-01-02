@@ -30,7 +30,7 @@ The keys stay in the private storage of the app, next to the doses they protect.
 
 **Joining.** The QR code and the link hold the same thing: `https://server/join#invitation.key`. The server keeps the family key encrypted with the invitation key, until the invitation is used or expires. Browsers never send what follows `#`, so the server does not see the invitation key.
 
-**Removing a phone.** The remaining phones get a new family key, encrypted for each of them, in the same request that cuts the access of the removed one. Both happen or neither does.
+**Removing a phone.** The remaining phones get a new family key, encrypted for each of them, in the same request that cuts the access of the removed one. Both happen or neither does. Phones keep the last three family keys, to read those that are behind.
 
 ## Requests
 

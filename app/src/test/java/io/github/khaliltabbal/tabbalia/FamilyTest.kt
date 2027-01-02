@@ -8,6 +8,7 @@ import android.app.job.JobScheduler
 import android.content.Context
 import android.content.ContextWrapper
 import java.io.File
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDateTime
@@ -190,6 +191,25 @@ class FamilyTest {
         Phone("guest").family.join(link, "")
         assertThrows(RefusedException::class.java) { Phone("thief").family.join(link, "") }
         assertThrows(IllegalStateException::class.java) { dad.family.join(link, "") }
+    }
+
+    @Test
+    fun `an endless answer is cut`() {
+        assertEquals(1000, ByteArray(1000).inputStream().readAtMost(1000).size)
+        assertThrows(IOException::class.java) { ByteArray(1001).inputStream().readAtMost(1000) }
+    }
+
+    @Test
+    fun `an incomplete link is refused and leaves no phone behind`() {
+        gather()
+        val guest = Phone("guest")
+        val cut = son.family.invite("Invité", false, CODE_LIFETIME).copy(key = null)
+        assertThrows(RefusedException::class.java) { guest.family.join(cut, "Invité") }
+        val wrong = son.family.invite("Invité", false, CODE_LIFETIME).copy(key = InviteKey.create().text)
+        assertThrows(RefusedException::class.java) { guest.family.join(wrong, "") }
+        assertNull(guest.family.state().me)
+        son.family.sync()
+        assertEquals(2, son.family.state().relatives.size)
     }
 
     @Test

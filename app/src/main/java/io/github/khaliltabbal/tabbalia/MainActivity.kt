@@ -49,9 +49,12 @@ class MainActivity : ComponentActivity() {
 
     /** From an invitation or a missed dose notification. */
     private fun open(intent: Intent) {
-        invitation = intent.dataString?.let(InviteLink::parse)
+        val received = intent.dataString?.let(InviteLink::parse)
         when {
-            invitation != null -> page = Page.JOIN
+            received != null -> {
+                invitation = received
+                page = Page.JOIN
+            }
             intent.action == SHOW_FAMILY -> page = Page.FAMILY
         }
     }
@@ -79,6 +82,7 @@ class MainActivity : ComponentActivity() {
     private fun CurrentPage() {
         BackHandler(page != Page.HOME, ::goBack)
         val state = rememberHomeState(reminders)
+        val link = invitation
         when {
             state.chosen == null || page == Page.COUNTRY -> {
                 CountryScreen(
@@ -114,7 +118,7 @@ class MainActivity : ComponentActivity() {
             }
             page == Page.FAMILY -> FamilyPage(reminders.family, onAdd = { page = Page.ADD_PHONE }, onBack = ::goBack)
             page == Page.ADD_PHONE -> AddPhonePage(reminders.family, onDone = { page = Page.FAMILY })
-            page == Page.JOIN -> JoinPage(reminders.family, invitation!!, onJoined = { page = Page.FAMILY }, onBack = ::goBack)
+            page == Page.JOIN && link != null -> JoinPage(reminders.family, link, onJoined = { page = Page.FAMILY }, onBack = ::goBack)
             page == Page.ALARM_LOG -> {
                 AlarmLogScreen(remember(state) { reminders.alarmLog() }, onBack = { page = Page.SETTINGS })
             }

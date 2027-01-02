@@ -93,8 +93,8 @@ fun AddPhonePage(family: Family, onDone: () -> Unit) {
     var code by remember { mutableStateOf<InviteLink?>(null) }
     val state = rememberFamilyState(family, WAITING_MS)
     // The phone that scans the code appears in the family: no need to wait here any longer.
-    val before = remember { state.relatives.map { it.id }.toSet() }
-    val arrived = state.relatives.any { it.id !in before && it.name != null }
+    val before = remember(code) { family.state().relatives.map { it.id }.toSet() }
+    val arrived = code != null && state.relatives.any { it.id !in before && it.name != null }
     LaunchedEffect(arrived) { if (arrived) onDone() }
     AddPhoneScreen(
         code,

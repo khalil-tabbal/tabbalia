@@ -30,6 +30,15 @@ class FamilyKeysTest {
     }
 
     @Test
+    fun `only the last keys are kept`() {
+        val first = FamilyKey.create()
+        val second = first.renewed()
+        val fourth = second.renewed().renewed()
+        assertEquals("recent", fourth.open(second.seal("recent", "p"), "p"))
+        refused { fourth.open(first.seal("old", "p"), "p") }
+    }
+
+    @Test
     fun `a new family key only opens on the phone it was sent to`() {
         val dad = PhoneKey.create()
         val sealed = PhoneKey.sealFor(dad.public, "new key", "key|2")

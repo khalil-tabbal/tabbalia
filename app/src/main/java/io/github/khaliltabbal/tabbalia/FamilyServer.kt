@@ -1,6 +1,8 @@
 package io.github.khaliltabbal.tabbalia
 
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONArray
@@ -74,7 +76,7 @@ class HttpFamilyServer(private val address: String) : FamilyServer {
                 connection.outputStream.use { it.write(body.toString().toByteArray()) }
             }
             failure(connection.responseCode)?.let { throw it }
-            return JSONObject(connection.inputStream.use { it.readBytes() }.decodeToString().ifEmpty { "{}" }).read()
+            return JSONObject(connection.inputStream.use { it.readAtMost(MAX_ANSWER) }.decodeToString().ifEmpty { "{}" }).read()
         } catch (e: JSONException) {
             throw IOException("unexpected answer", e)
         } finally {
@@ -91,6 +93,21 @@ class HttpFamilyServer(private val address: String) : FamilyServer {
 
     private companion object {
         const val TIMEOUT_MS = 8_000
+
+        // Ten phones, at 64 KB each.
+        const val MAX_ANSWER = 1 shl 20
+    }
+}
+
+/** Reads everything, or fails beyond [limit] bytes. */
+fun InputStream.readAtMost(limit: Int): ByteArray {
+    val read = ByteArrayOutputStream()
+    val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) return read.toByteArray()
+        read.write(buffer, 0, count)
+        if (read.size() > limit) throw IOException("answer too long")
     }
 }
 

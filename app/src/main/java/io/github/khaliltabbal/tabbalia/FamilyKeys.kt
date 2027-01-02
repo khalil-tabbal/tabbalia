@@ -29,7 +29,7 @@ private val ALGORITHMS: Configuration by lazy {
     RegistryConfiguration.get()
 }
 
-/** Key shared by the family. It keeps its earlier versions, to read phones that are behind. */
+/** Key shared by the family. It keeps its last versions, to read phones that are behind. */
 class FamilyKey private constructor(private val keyset: KeysetHandle) {
     private val aead = keyset.getPrimitive(ALGORITHMS, Aead::class.java)
 
@@ -41,12 +41,17 @@ class FamilyKey private constructor(private val keyset: KeysetHandle) {
     /** From now on, messages use a new key. */
     fun renewed(): FamilyKey {
         val fresh = KeysetHandle.generateEntryFromParameters(PredefinedAeadParameters.AES256_GCM).withRandomId().makePrimary()
-        return FamilyKey(KeysetHandle.newBuilder(keyset).addEntry(fresh).build())
+        val keys = KeysetHandle.newBuilder(keyset).addEntry(fresh)
+        // Without a limit, the keys would end up too long for the server.
+        while (keys.size() > KEPT) keys.deleteAt(0)
+        return FamilyKey(keys.build())
     }
 
     fun export(): String = keyset.exportSecret()
 
     companion object {
+        private const val KEPT = 3
+
         fun create() = FamilyKey(KeysetHandle.generateNew(PredefinedAeadParameters.AES256_GCM, ALGORITHMS))
 
         fun import(text: String) = FamilyKey(importSecret(text))

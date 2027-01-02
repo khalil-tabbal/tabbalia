@@ -90,11 +90,13 @@ class Family(
     @Synchronized
     fun join(link: InviteLink, name: String) {
         check(membership() == null) { "already in a family" }
-        val joined = connect(link.host).join(link.invite)
-        val invitation = try {
-            link.key?.let { JSONObject(InviteKey(it).open(joined.payload)) }
-        } catch (e: GeneralSecurityException) {
-            throw IOException("wrong invitation key", e)
+        val server = connect(link.host)
+        val joined = server.join(link.invite)
+        val invitation = runCatching { open(link, joined) }.getOrElse {
+            // The link lost or changed its key on the way, and the invitation is used up. Do not
+            // leave a phone that nobody can read in the family.
+            runCatching { server.leave(joined.token) }
+            throw RefusedException()
         }
         save(
             Membership(
@@ -112,6 +114,13 @@ class Family(
             RELATIVES to "",
         )
         request()
+    }
+
+    /** What the inviting phone says; null for the first phone. */
+    private fun open(link: InviteLink, joined: Joined): JSONObject? {
+        if (link.key != null) return JSONObject(InviteKey(link.key).open(joined.payload))
+        require(joined.payload.isEmpty()) { "the link has no key" }
+        return null
     }
 
     /** A link that lets one more phone in, once. [alerts]: whether that phone is told about missed doses. */
