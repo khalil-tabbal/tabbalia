@@ -129,13 +129,15 @@ fun SettingsScreen(
             SecondaryButton(R.string.thoughts, Palette.Blue, onClick = onThoughts)
             SecondaryButton(R.string.alarm_log, Palette.Blue, onClick = onAlarmLog)
             ResetSchedule(isDefault = schedule == WeeklySchedule.DEFAULT) { change(WeeklySchedule.DEFAULT) }
-            Text(
-                stringResource(R.string.version, version),
-                Modifier.fillMaxWidth(),
-                fontSize = 18.sp,
-                textAlign = TextAlign.Center,
-            )
+            About(version)
         }
+    }
+}
+
+@Composable
+private fun About(version: String) {
+    listOf(stringResource(R.string.not_medical_advice), stringResource(R.string.version, version)).forEach {
+        Text(it, Modifier.fillMaxWidth(), fontSize = 18.sp, textAlign = TextAlign.Center)
     }
 }
 

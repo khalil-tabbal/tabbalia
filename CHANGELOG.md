@@ -10,6 +10,8 @@ Le format suit [Keep a Changelog 2.0.0](https://keepachangelog.com/en/2.0.0/), e
 
 - Ajout et suppression de prises pour chaque jour de la semaine, dans les réglages
 - Bouton pour rétablir les horaires par défaut, sans toucher à l'historique, à la musique ni au pays
+- Rappel en bas des réglages : Tabbalia ne remplace pas l'avis d'un médecin ou d'un pharmacien
+- Licence GPL 3.0 : le code de Tabbalia est libre
 
 ## [0.2.0] - 2027-01-01
 
