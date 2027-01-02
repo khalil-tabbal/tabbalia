@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="robots" content="noindex">
+<title>Tabbalia</title>
+<style>
+body { margin: 0 auto; max-width: 30rem; padding: 2rem 1.5rem; font: 1.375rem/1.5 system-ui, sans-serif; color: #10233f; background: #fff; }
+h1 { font-size: 2rem; line-height: 1.2; }
+#open { display: block; padding: 1.25rem; border-radius: 1rem; background: #1747b5; color: #fff; font-weight: 700; text-align: center; text-decoration: none; }
+[hidden] { display: none !important; }
+</style>
+<h1>Rejoindre la famille sur Tabbalia</h1>
+<p id="invalid">Ce lien est incomplet. Demandez-en un nouveau.</p>
+<div id="valid" hidden>
+<a id="open">Ouvrir Tabbalia</a>
+<p>Rien ne s’ouvre ? Installez d’abord Tabbalia, puis touchez de nouveau le lien reçu.</p>
+</div>
+<script>
+if (/^#[\w-]{43}(\.[\w-]{43})?$/.test(location.hash)) {
+  document.getElementById("open").href = "tabbalia://" + location.host + "/join" + location.hash;
+  document.getElementById("valid").hidden = false;
+  document.getElementById("invalid").hidden = true;
+}
+</script>
+</html>

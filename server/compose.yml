@@ -1,0 +1,26 @@
+# The only file needed on the server. See README.md.
+name: tabbalia
+services:
+  server:
+    build: ${TABBALIA_SOURCE:-https://github.com/khalil-tabbal/tabbalia.git#main:server}
+    image: tabbalia-server
+    restart: unless-stopped
+    environment:
+      TABBALIA_DOMAIN: ${TABBALIA_DOMAIN:?Put TABBALIA_DOMAIN=your.domain in the .env file}
+      # "true" behind an existing web server: see "Port 443 is already used" in README.md.
+      TABBALIA_BEHIND_PROXY: ${TABBALIA_BEHIND_PROXY:-false}
+    ports:
+      - ${TABBALIA_PORT:-443:8443}
+    volumes:
+      - data:/data
+    user: nonroot
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options: { max-size: 1m, max-file: "3" }
+volumes:
+  data:
