@@ -4,6 +4,8 @@ agp = "9.5.3"
 kotlin = "2.2.10"
 composeBom = "2026.12.00"
 activityCompose = "1.13.1"
+tink = "1.24.0"
+zxing = "3.6.0"
 junit = "4.13.2"
 robolectric = "4.18.1"
 detekt = "1.23.8"
@@ -13,6 +15,8 @@ kover = "0.9.11"
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 compose-material3 = { module = "androidx.compose.material3:material3" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+tink = { module = "com.google.crypto.tink:tink-android", version.ref = "tink" }
+zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
 junit = { module = "junit:junit", version.ref = "junit" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
