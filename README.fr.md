@@ -20,6 +20,10 @@ L'APK se trouve ensuite dans `app/build/outputs/apk/debug/`.
 
 `scripts/alarm-trial.sh` vérifie l'alarme sur un téléphone simulé, sous Android 8, 12 et 16 : écran verrouillé, application fermée et veille prolongée (Doze), redémarrage sans saisir le code, mise à jour, changement de fuseau, et une heure sans réponse. La CI le lance à chaque pull request. Ne pas l'utiliser sur un vrai téléphone : il en change l'heure et le code.
 
+## Serveur familial
+
+[server/](server/README.fr.md) contient le serveur facultatif qui permet à une famille de suivre les prises de chacun, chiffrées de téléphone à téléphone. L'application ne l'utilise pas encore.
+
 ## Sécurité
 
 [SECURITY.md](SECURITY.md) (en anglais) explique comment vérifier un téléchargement, signaler une faille en privé, et ce que l'application fait de vos données.
