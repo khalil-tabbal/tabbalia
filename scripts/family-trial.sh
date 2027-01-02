@@ -17,7 +17,7 @@ nginx=nginx:1.31.11-alpine@sha256:25a0ee122bb000ec1286aa01f6dd34c8e01fb1a2c730e7
 host=10.0.2.2
 work=$(mktemp -d)
 mkdir -p "$images" "$work/data"
-trap 'docker rm --force tabbalia-trial-nginx > /dev/null || true; kill "${program:-}" 2> /dev/null || true' EXIT
+trap 'docker logs tabbalia-trial-nginx 2>&1 | tail -20; docker rm --force tabbalia-trial-nginx > /dev/null || true; kill "${program:-}" 2> /dev/null || true' EXIT
 
 say "Server"
 (cd "$server" && go build -o "$work/server" .)
@@ -96,7 +96,9 @@ sleep 3
 enter_doze
 set_clock '2027-01-15 12:59:30'
 wait_for 90 "the 13:00 alarm did not ring" ringing
-set_clock '2027-01-15 13:59:30'
+set_clock '2027-01-15 13:59:20'
+# The alarm that comes back every ten minutes is sent too: let it pass.
+sleep 20
 sent=$(requests "PUT /v1/state")
 wait_for 60 "the dose is not marked as missed" equals MISSED "SELECT event FROM dose WHERE at='2027-01-15T13:00'"
 wait_for 60 "the missed dose does not reach the server" more_requests "PUT /v1/state" "$sent"

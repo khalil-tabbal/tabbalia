@@ -78,6 +78,8 @@ class Family(
         )
     }
 
+    fun exists(): Boolean = membership() != null
+
     fun setAlerts(on: Boolean) {
         store.saveSettings(ALERTS to if (on) ON else "")
         scheduleCheck()
@@ -166,7 +168,7 @@ class Family(
 
     /** Sends the doses in the background, as soon as there is a network. */
     fun request() {
-        if (membership() != null) FamilyJob.request(context)
+        if (exists()) FamilyJob.request(context)
     }
 
     /** Call it whenever the phone restarts, or its clock changes. */
@@ -178,7 +180,7 @@ class Family(
     /** Sends this phone's doses and reads the others'. Returns false when it must be tried again later. */
     @Synchronized
     fun sync(): Boolean {
-        if (membership() == null) return true
+        if (!exists()) return true
         return try {
             exchange()
             true
