@@ -32,7 +32,12 @@ class ReminderReceiver : BroadcastReceiver() {
             Intent.ACTION_TIMEZONE_CHANGED ->
                 if (reminders.onPhoneZoneChanged()) TravelNotification.show(context) else TravelNotification.cancel(context)
 
-            else -> reminders.schedule()
+            CHECK_FAMILY -> reminders.family.wake()
+
+            else -> {
+                reminders.schedule()
+                reminders.family.wake()
+            }
         }
     }
 
@@ -40,6 +45,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val RING = "io.github.khaliltabbal.tabbalia.RING"
         const val TAKE = "io.github.khaliltabbal.tabbalia.TAKE"
         const val SNOOZE = "io.github.khaliltabbal.tabbalia.SNOOZE"
+        const val CHECK_FAMILY = "io.github.khaliltabbal.tabbalia.CHECK_FAMILY"
         const val DOSE = "dose"
     }
 }

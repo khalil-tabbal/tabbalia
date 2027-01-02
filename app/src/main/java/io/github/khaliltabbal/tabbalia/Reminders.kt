@@ -17,10 +17,15 @@ import kotlinx.coroutines.flow.StateFlow
  * Single entry point to confirm, snooze or ring a dose. Every change reschedules the phone's
  * next alarm: there is never more than one.
  */
-class Reminders(private val context: Context, private val phoneClock: () -> ZonedDateTime = ZonedDateTime::now) {
+class Reminders(
+    private val context: Context,
+    connect: (host: String) -> FamilyServer = { HttpFamilyServer("https://$it") },
+    private val phoneClock: () -> ZonedDateTime = ZonedDateTime::now,
+) {
     private val store = DoseStore(context)
     val thoughts = Thoughts(context, store)
     val music = Music(context, store)
+    val family = Family(context, store, { phoneClock().toInstant() }, ::sharedDoses, connect)
     private val alarms = context.getSystemService(AlarmManager::class.java)
     private val versions = MutableStateFlow(0)
 
@@ -92,6 +97,15 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
     }
 
     private fun clock(): ZonedDateTime = phoneClock().withZoneSameInstant(place().zone)
+
+    /** What the family may know: enough to follow today, and to expect the next doses. */
+    private fun sharedDoses(): SharedDoses {
+        val now = clock()
+        val book = book(now)
+        val doses = (-1..Relative.DAYS_AHEAD).flatMap { book.historyOf(now.toLocalDate().plusDays(it), now).doses }
+            .map { SharedDose(it.at, book.dueTime(it.at, now), it.status, it.takenAt) }
+        return SharedDoses(now.toInstant(), place(), doses)
+    }
 
     /** From the day [from] to the day [to], inclusive. */
     fun history(from: LocalDate, to: LocalDate): List<HistoryDay> {
@@ -187,6 +201,7 @@ class Reminders(private val context: Context, private val phoneClock: () -> Zone
         block()
         schedule()
         versions.value++
+        family.request()
     }
 
     private fun book(

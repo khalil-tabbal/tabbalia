@@ -259,7 +259,7 @@ private fun Legend() {
 
 /** Tick or cross: the state can be read without telling blue from yellow. */
 @Composable
-private fun Mark(status: DoseStatus) {
+fun Mark(status: DoseStatus) {
     val (background, content) = status.look()
     Surface(shape = RoundedCornerShape(5.dp), color = background) {
         Canvas(Modifier.size(20.dp)) {

@@ -12,13 +12,15 @@ How the phones of a family share their doses, and why it is built this way. To i
 
 ## Messages
 
-Each phone publishes a single message: its doses from yesterday to the day after tomorrow, its time zone, and its public key. A new message replaces the previous one. A phone back online sends its current state, so doses confirmed offline need no queue, and the server never holds a history.
+Each phone publishes a single message: its doses from yesterday to a week ahead, its time zone, its name and its public key. A new message replaces the previous one. A phone back online sends its current state, so doses confirmed offline need no queue, and the server never holds a history.
 
-A dose is missed when the person's own phone says so, an hour after the planned time. The other phones know the coming doses from the last message, so they check the server a few minutes after each of those hours instead of polling all day. This works in Doze, without a push service.
+A dose is missed when the person's own phone says so, an hour after the planned time. The other phones know the coming doses from the last message, so they check the server three minutes after each of those hours instead of polling all day. This works in Doze, without a push service.
 
 ## Keys
 
 The app uses [Tink](https://developers.google.com/tink), with no algorithm of our own.
+
+The keys stay in the private storage of the app, next to the doses they protect.
 
 | Key | Made by | Used for |
 | --- | --- | --- |

@@ -28,6 +28,7 @@ b98f93168da41cb4e354668b0b25993995ad917203a3723063b302379fe298f1
 
 ## What the app does with your data
 
-- Doses, times and settings stay on the phone. The app has no Internet permission, so it cannot send them.
+- Without a family, doses, times and settings stay on the phone, and the app contacts nobody. It has the Internet permission for family tracking only.
+- In a family, the other phones receive the doses of yesterday, today and the week ahead, encrypted from phone to phone. The server passes them on and cannot read them. [How it works, and its limits](docs/family-tracking.md).
 - They are left out of Android cloud backups.
-- To ring after a reboot, the app must read its data before the PIN is entered. This data is encrypted, but not tied to the PIN. We accept this because a missed alarm is worse. **Protect the phone with a PIN.**
+- To ring after a reboot, the app must read its data before the PIN is entered. This data is encrypted, but not tied to the PIN. We accept this because a missed alarm is worse. The keys of the family are kept with this data. **Protect the phone with a PIN, and remove a lost phone from the family.**

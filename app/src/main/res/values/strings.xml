@@ -112,7 +112,7 @@
     <string name="unreadable">Ce fichier ne peut pas servir d’alarme. Choisissez-en un autre.</string>
     <string name="music_ramp">Pendant l’alarme, le son commence doucement puis monte en trente secondes.</string>
     <string name="alarm_log">Alarmes</string>
-    <string name="alarm_log_explained">Ce téléphone a-t-il bien sonné\u00A0? Voici les trente derniers jours. Une alarme ne sonne pas si le téléphone est éteint. Rien ne quitte ce téléphone.</string>
+    <string name="alarm_log_explained">Ce téléphone a-t-il bien sonné\u00A0? Voici les trente derniers jours. Une alarme ne sonne pas si le téléphone est éteint. Cette liste reste sur ce téléphone.</string>
     <string name="alarm_log_empty">Aucune alarme pour l’instant.</string>
     <string name="alarms_on_time">À l’heure\u00A0: %1$d</string>
     <string name="alarms_late">En retard\u00A0: %1$d</string>
@@ -120,5 +120,56 @@
     <string name="alarm_on_time">À l’heure</string>
     <string name="alarm_late">%1$d\u00A0min de retard</string>
     <string name="alarm_silent">N’a pas sonné</string>
+    <string name="family">Famille</string>
+    <string name="family_none">Une famille permet à vos proches de voir si les médicaments sont pris. Les rappels sonnent aussi sans famille et sans Internet.</string>
+    <string name="family_removed">Ce téléphone a été retiré de la famille. Les rappels continuent de sonner.</string>
+    <string name="family_how_to_join">Pour rejoindre une famille, demandez un code ou un lien à un proche. Visez le code avec l’appareil photo de ce téléphone, ou touchez le lien.</string>
+    <string name="family_alone">Ajoutez le téléphone d’un proche pour voir ses prises.</string>
+    <string name="family_failure">Cela n’a pas marché. Vérifiez la connexion à Internet, puis réessayez.</string>
+    <string name="family_alerts">Me prévenir si un proche oublie une prise</string>
+    <string name="family_me">Vos proches voient ce téléphone sous le nom : %1$s.</string>
+    <string name="family_leave">Quitter la famille</string>
+    <string name="family_leave_question">Quitter la famille ? Vos proches ne verront plus vos prises.</string>
+    <string name="family_leave_yes">Oui, quitter</string>
+    <string name="missed_at">Oubli à %1$s</string>
+    <string name="no_news">Pas de nouvelles</string>
+    <string name="last_news">Dernières nouvelles : %1$s à %2$s. Le téléphone est peut-être éteint ou sans Internet.</string>
+    <string name="phone_new">Nouveau téléphone</string>
+    <string name="phone_waiting">Ce téléphone n’a encore rien envoyé. S’il ne vous dit rien, retirez-le.</string>
+    <string name="phone_add">Ajouter un téléphone</string>
+    <string name="phone_add_title">Ajouter</string>
+    <string name="phone_whose">Qui a l’autre téléphone ?</string>
+    <string name="phone_alerts">Prévenir ce téléphone si un proche oublie une prise</string>
+    <string name="phone_code">Afficher le code</string>
+    <string name="phone_link">Envoyer un lien</string>
+    <string name="phone_link_explained">Le code sert quand l’autre téléphone est à côté de vous. Le lien s’envoie par message à une personne éloignée, et marche pendant 24 heures.</string>
+    <string name="phone_scan">Installez Tabbalia sur l’autre téléphone. Visez ensuite ce code avec son appareil photo.</string>
+    <string name="phone_scan_limits">Ce code sert une seule fois, pendant 10 minutes.</string>
+    <string name="phone_remove">Retirer</string>
+    <string name="phone_remove_this">Retirer le téléphone : %1$s</string>
+    <string name="phone_remove_question">Retirer le téléphone : %1$s ? Il ne verra plus la famille.</string>
+    <string name="phone_remove_yes">Oui, retirer</string>
+    <string name="qr_code">Code à viser avec l’autre téléphone</string>
+    <string name="link_message">Rejoignez la famille sur Tabbalia : installez l’application, puis touchez ce lien. Il sert une seule fois, pendant 24 heures.
+%1$s</string>
+    <string name="name">Nom</string>
+    <string name="name_dad">Papa</string>
+    <string name="name_mum">Maman</string>
+    <string name="join_title">Invitation</string>
+    <string name="join_explained">Rejoindre la famille ? Vos proches verront si vos médicaments sont pris, et vous verrez les leurs.</string>
+    <string name="join_first">Créer votre famille ? Vous pourrez ensuite ajouter les téléphones de vos proches.</string>
+    <string name="join_server">Serveur : %1$s. Il ne peut pas lire vos prises.</string>
+    <string name="join_who">Qui utilise ce téléphone ?</string>
+    <string name="join_yes">Oui, rejoindre</string>
+    <string name="join_no">Non, plus tard</string>
+    <string name="join_already">Ce téléphone est déjà dans une famille. Pour en changer, quittez-la d’abord dans les réglages.</string>
+    <string name="join_refused">Cette invitation a déjà servi ou n’est plus valable. Demandez-en une nouvelle.</string>
+    <string name="channel_family">Oublis d’un proche</string>
+    <plurals name="relative_missed">
+        <item quantity="one">%1$s : oubli à %2$s</item>
+        <item quantity="many">%1$s : oublis à %2$s</item>
+        <item quantity="other">%1$s : oublis à %2$s</item>
+    </plurals>
+    <string name="relative_missed_text">La prise n’a pas été confirmée. Touchez pour voir la journée.</string>
     <string name="credits"><![CDATA[Enregistrements, raccourcis et égalisés\u00A0:<br>• <a href="https://commons.wikimedia.org/wiki/File:11_-_Vivaldi_Winter_mvt_2_Largo_-_John_Harrison_violin.ogg">Vivaldi</a>, John Harrison (violon), Robert Turizziani (direction), Wichita State University Chamber Players, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr">CC BY-SA 4.0</a><br>• <a href="https://commons.wikimedia.org/wiki/File:Frederic_Chopin_-_Nocturne_Eb_major_Opus_9,_number_2.ogg">Chopin</a>, Martha Goldstein (piano), <a href="https://creativecommons.org/licenses/by-sa/2.0/deed.fr">CC BY-SA 2.0</a><br>• <a href="https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg">Satie</a>, Robin Alciatore (piano), Musopen, domaine public]]></string>
 </resources>
